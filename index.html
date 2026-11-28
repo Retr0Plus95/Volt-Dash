@@ -41,6 +41,13 @@ button small{display:block;font-weight:500;font-size:13px;opacity:.75}
 .how li{padding:4px 0 4px 22px;position:relative}
 .how li::before{content:"";position:absolute;left:4px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--cyan)}
 .how li.v::before{background:var(--warn)}.how li.r::before{background:var(--danger)}.how li.g::before{background:var(--good)}.how li.c::before{background:#5b8fb0}
+.levels{display:grid;gap:8px;text-align:left;margin:4px 0}
+.lvl{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:8px 12px;min-height:56px}
+.lvl .no{font-size:20px;font-weight:700;color:var(--muted);text-align:center}
+.lvl .nm{display:block;font-size:16px;line-height:1.2}.lvl .ci{display:block;font-size:12px;font-weight:500;color:var(--muted);line-height:1.3}
+.lvl .cl{font-size:12px;font-weight:700;text-align:right;line-height:1.35}.lvl .cl span{display:block;color:var(--muted);font-weight:500}
+.lvl:disabled{opacity:.45;cursor:default}.lvl.done .no{color:var(--good)}
+.cls{font-size:12px;font-weight:700;letter-spacing:.04em;margin:8px 0 0;color:var(--muted)}
 .share{font-size:13px;color:var(--muted);margin-top:10px;min-height:1.2em;white-space:pre-line;-webkit-user-select:text;user-select:text}
 #tools{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:8px;pointer-events:auto}
 #tools button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(13,23,29,.8)}
@@ -58,8 +65,9 @@ button small{display:block;font-weight:500;font-size:13px;opacity:.75}
   <section class="panel" id="menu">
     <h1>Volt <b>Dash</b></h1>
     <p>You are the current. Pulse through the gaps between the parts and don't short the board.</p>
-    <button class="go" id="playEndless">Endless<small id="bestEndless">Best 0</small></button>
-    <div class="row one"><button id="playDaily">Daily circuit<small id="bestDaily">Same board for everyone today</small></button></div>
+    <button class="go" id="playLevels">Levels<small id="nextLevel">Start with the flashlight</small></button>
+    <div class="row"><button id="playEndless">Endless<small id="bestEndless">Best 0</small></button>
+    <button id="playDaily">Daily<small id="bestDaily">Same board for all</small></button></div>
     <ul class="how">
       <li>Tap, click or press Space to pulse up.</li>
       <li class="v">Close passes and 9V batteries raise your volts: up to ×4 points.</li>
@@ -67,6 +75,21 @@ button small{display:block;font-weight:500;font-size:13px;opacity:.75}
       <li class="g">Diodes: cross going up. Spark gaps: fly the quiet half. Transistors: touch B.</li>
       <li class="c">5 capacitors absorb one short.</li>
     </ul>
+  </section>
+  <section class="panel" id="levels" hidden>
+    <h2 style="color:var(--ink)">Levels</h2>
+    <p>Every level is a real circuit. Reach its points to power the next one.</p>
+    <div id="levelList" class="levels"></div>
+    <div class="row one"><button id="levelsBack">Back</button></div>
+  </section>
+  <section class="panel" id="win" hidden>
+    <h2 style="color:var(--good)">Circuit complete!</h2>
+    <p id="winName">Flashlight</p>
+    <div class="big" id="winScore">0</div>
+    <div class="best" id="winBest"></div>
+    <div class="stats" id="winStats"></div>
+    <button class="go" id="nextBtn">Next level</button>
+    <div class="row one"><button id="winLevels">Levels</button></div>
   </section>
   <section class="panel" id="over" hidden>
     <h2>Short circuit</h2>
@@ -147,6 +170,53 @@ const PLAIN = ['R', 'C', 'L', 'U'];
 const UNLOCK = { diode: 5, ac: 8, arc: 11, fet: 22 };
 const INTRO = { diode: ['DIODE', 'Cross its middle line going up'], ac: ['LC GATE', 'The gap swings: time it'], arc: ['SPARK GAP', 'One half arcs: fly the quiet half'],
   fet: ['TRANSISTOR', 'Touch its B pad to switch it on'], L: ['INDUCTOR ZONE', 'The current lags behind your taps'], coil: ['COIL', 'Its magnetic field pulls you in'] };
+/* Levels: every level is a real circuit. Its class sets how hard it plays; add a level with one line. */
+const CLASSES = {
+  easy:    { name: 'Easy',    col: '#77c9a3', d0: 0.00, d1: 0.28, sp0: 0.12, sp1: 0.28, q: [0, 0], answers: 2 },
+  normal:  { name: 'Normal',  col: '#6dbcd6', d0: 0.22, d1: 0.55, sp0: 0.25, sp1: 0.42, q: [1, 2], answers: 3 },
+  hard:    { name: 'Hard',    col: '#ddb45f', d0: 0.50, d1: 0.85, sp0: 0.38, sp1: 0.55, q: [2, 3], answers: 3 },
+  extreme: { name: 'Extreme', col: '#f08a72', d0: 0.72, d1: 1.10, sp0: 0.50, sp1: 0.65, q: [3, 4], answers: 3 }
+};
+const THEMES = { // solder-mask colours real boards come in
+  teal:   { board: '#0d171d', trace: '#173039', pad: '#1d3d48', glow: '109,188,214' },
+  green:  { board: '#0b1b12', trace: '#17351f', pad: '#20492b', glow: '140,220,150' },
+  blue:   { board: '#0a1424', trace: '#152c4a', pad: '#1d3a60', glow: '120,170,255' },
+  purple: { board: '#150c22', trace: '#2a1a44', pad: '#3a2560', glow: '190,140,255' },
+  red:    { board: '#1e0b0e', trace: '#3a171c', pad: '#4d2028', glow: '255,120,110' },
+  black:  { board: '#0a0b0d', trace: '#1c1f24', pad: '#2b2f36', glow: '200,210,220' },
+  amber:  { board: '#1b1406', trace: '#3a2b0d', pad: '#4d3a12', glow: '255,190,90' },
+  arduino:{ board: '#062430', trace: '#0d4152', pad: '#14566b', glow: '120,230,240' },
+  navy:   { board: '#070f1e', trace: '#13233f', pad: '#1b3157', glow: '150,190,255' },
+  copper: { board: '#120c0a', trace: '#3b2416', pad: '#5a361f', glow: '255,160,90' },
+  storm:  { board: '#0c0a1a', trace: '#1e1a3c', pad: '#2b2556', glow: '200,180,255' }
+};
+const LEVELS = [
+  { name: 'Flashlight',    circuit: 'Battery, switch and an LED',            cls: 'easy',    theme: 'green',   motif: 'battery', target: 40,  types: [],                             zones: false, quiz: 0,  parts: 'RRCC', clocks: 0, leds: 3 },
+  { name: 'Blinky',        circuit: 'A 555 timer flashing an LED',           cls: 'easy',    theme: 'blue',    motif: 'chip555', target: 60,  types: ['diode'],                      zones: false, quiz: 12, parts: 'RCUU', clocks: 2, leds: 4 },
+  { name: 'Night light',   circuit: 'Light sensor switching a transistor',   cls: 'easy',    theme: 'purple',  motif: 'ldr',     target: 80,  types: ['diode', 'fet'],               zones: false, quiz: 12, parts: 'RRCU', clocks: 1, leds: 2 },
+  { name: 'Doorbell',      circuit: 'A buzzer singing through an LC tank',   cls: 'easy',    theme: 'red',     motif: 'speaker', target: 100, types: ['diode', 'ac'],                zones: false, quiz: 11, parts: 'RCLU', clocks: 2, leds: 2 },
+  { name: 'AM radio',      circuit: 'A tuned coil pulling in a station',     cls: 'normal',  theme: 'teal',    motif: 'antenna', target: 120, types: ['ac', 'diode'],                zones: true,  quiz: 11, parts: 'LLCCR', clocks: 2, leds: 2 },
+  { name: 'Phone charger', circuit: 'A buck converter, 5 V at 3 A',          cls: 'normal',  theme: 'black',   motif: 'usb',     target: 140, types: ['diode', 'ac', 'fet'],         zones: true,  quiz: 10, parts: 'LCCRU', clocks: 3, leds: 2 },
+  { name: 'Guitar pedal',  circuit: 'Op-amp fuzz with clipping diodes',      cls: 'normal',  theme: 'amber',   motif: 'jack',    target: 160, types: ['diode', 'ac', 'arc'],         zones: true,  quiz: 10, parts: 'RCUD', clocks: 2, leds: 3 },
+  { name: 'Arduino',       circuit: 'A microcontroller on a 16 MHz clock',   cls: 'normal',  theme: 'arduino', motif: 'mcu',     target: 180, types: ['diode', 'fet', 'ac', 'arc'],  zones: true,  quiz: 9,  parts: 'UUCR', clocks: 5, leds: 4 },
+  { name: 'Drone',         circuit: 'Flight controller and motor drivers',   cls: 'hard',    theme: 'navy',    motif: 'motors',  target: 220, types: ['diode', 'fet', 'ac', 'arc'],  zones: true,  quiz: 9,  parts: 'UQCL', clocks: 4, leds: 4 },
+  { name: 'Electric car',  circuit: 'The inverter driving a 400 V motor',    cls: 'hard',    theme: 'copper',  motif: 'igbt',    target: 260, types: ['fet', 'arc', 'ac', 'diode'],  zones: true,  quiz: 8,  parts: 'QQCL', clocks: 3, leds: 2 },
+  { name: 'Tesla coil',    circuit: 'Half a million volts, singing',         cls: 'extreme', theme: 'storm',   motif: 'tesla',   target: 300, types: ['arc', 'ac', 'fet', 'diode'],  zones: true,  quiz: 8,  parts: 'LECU', clocks: 3, leds: 2 }
+];
+LEVELS.forEach((L, i) => { L.i = i; L.gates = Math.round(L.target / 2.2); });
+const ENDLESS_LOOK = LEVELS.map(L => [L.theme, L.motif, L.clocks, L.leds]); // endless and daily travel through every circuit
+
+/* how a gate is made at gate number n: from the level's class, or the endless ramp */
+function prof(n) {
+  const L = G.level;
+  if (!L) { const d = Math.min(1, n / 45); return { d, sp: 0.3 + 0.3 * d, types: Object.keys(UNLOCK), firstAt: UNLOCK, zone: k => k >= 16 && k % 16 < 4, quizEvery: 11, parts: 'RCLU', qlvl: null, answers: null }; }
+  const C = CLASSES[L.cls], p = Math.min(1, n / L.gates), firstAt = {};
+  L.types.forEach((t, i) => firstAt[t] = 4 + i * 5);
+  return { d: lerp(C.d0, C.d1, p), sp: lerp(C.sp0, C.sp1, p), types: L.types, firstAt, zone: k => L.zones && k >= 8 && (k - 8) % 14 < 3,
+    quizEvery: L.quiz, parts: L.parts, qlvl: q => Math.min(C.q[1], C.q[0] + (q >> 1)), answers: C.answers };
+}
+const progress = () => store.get('progress', { unlocked: 1, best: {} });
+
 const RANKS = [[0, 'Floating pin'], [10, 'Pull-up resistor'], [25, 'Diode'], [45, 'Transistor'], [75, 'Op-amp'], [120, 'Microcontroller'], [180, 'FPGA'], [260, 'Superconductor']];
 const rankOf = s => { let r = RANKS[0][1]; for (const [n, name] of RANKS) if (s >= n) r = name; return r; };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -166,12 +236,13 @@ function reset(mode) {
     charge: 0, shield: false, inv: 0, banner: null, introduced: {}, boost: 0, smashT: 0, quiz: null, quizN: 0, quizRight: 0, quizTried: 0, nextQuiz: 14,
     n: 0, lastX: 0, lastC: H * 0.45, shake: 0, flash: 0, deadT: 0, overShown: false, cause: null, why: '', inL: false,
     ids: { R: 0, C: 0, L: 0, U: 0, D: 0, Q: 0, E: 0 },
-    rng: rngFrom(mode === 'daily' ? hash('voltdash:' + today()) : (Math.random() * 4294967296) >>> 0)
+    rng: rngFrom(mode === 'daily' ? hash('voltdash:' + today()) : (Math.random() * 4294967296) >>> 0),
+    level: null, dNow: 0, look: -1
   });
 }
 reset('endless'); G.state = 'menu';
 
-const speed = () => (150 + 85 * Math.min(1, G.passed / 45)) * (G.boost > 0 ? 1.6 : 1);
+const speed = () => (150 + 85 * G.dNow) * (G.boost > 0 ? 1.6 : 1);
 const gateC = (g, t) => g.c + (g.type === 'ac' ? g.amp * Math.sin(g.phase + t * g.freq * 6.2832) : 0);
 function arcAt(g, t) { const P = g.half * 2, u = ((t + g.phase) % P + P) % P, local = u % g.half; return { up: u < g.half, on: local > 0.14, soon: local > g.half - 0.25 }; }
 
@@ -187,9 +258,10 @@ function makePart(kind) {
 
 /* ---------- circuit quiz: fly through the right answer ---------- */
 const num = v => +v.toFixed(2) + '';
-function makeQuiz(q) {
+function makeQuiz(q, P) {
   const r = G.rng, pick = a => a[r() * a.length | 0];
   let lvl = Math.min(4, q >> 1); if (q >= 10) lvl = 1 + (r() * 4 | 0);
+  if (P && P.qlvl) lvl = P.qlvl(q);
   let kind, ask, ans, unit, wrong, lab = {}, given;
   if (lvl === 0) { // Ohm's law
     const Rk = pick([1, 2, 3, 4, 6]), I = pick([1, 2, 3]), V = Rk * I; kind = 'ohm'; lab = { r1: Rk + 'k' };
@@ -212,7 +284,7 @@ function makeQuiz(q) {
     if (r() < .5) { const V = pick([3, 5, 6, 12]), I = pick([0.5, 1, 2]); ask = 'P'; unit = 'W'; ans = V * I; wrong = [V / I, V + I, V * I * 2, V * I / 2]; lab = { bat: V + 'V', i: I + 'A', r1: '?' }; given = V + ' V, ' + I + ' A: power'; }
     else { const [V, Ro] = pick([[12, 12], [6, 4], [10, 4], [12, 6], [6, 12], [12, 4], [9, 3]]); ask = 'P'; unit = 'W'; ans = V * V / Ro; wrong = [V / Ro, V * Ro, V * V, ans / 2]; lab = { bat: V + 'V', r1: Ro + 'Ω' }; given = V + ' V across ' + Ro + ' Ω: power'; }
   }
-  const k = q < 2 ? 2 : 3, opts = [num(ans)];
+  const k = P && P.answers ? P.answers : q < 2 ? 2 : 3, opts = [num(ans)];
   for (const w of wrong) { const v = num(w); if (opts.length < k && w > 0 && !opts.includes(v)) opts.push(v); }
   while (opts.length < k) opts.push(num(ans + opts.length * 2));
   const order = opts.map((v, i) => [r(), v, i === 0]).sort((x, y) => x[0] - y[0]);
@@ -222,28 +294,32 @@ const OPEN_H = 92, BAR_H = 30;
 function quizOpens(g, c) { const k = g.quiz.answers.length, tot = k * OPEN_H + (k - 1) * BAR_H, y0 = c - tot / 2; return g.quiz.answers.map((_, i) => ({ y0: y0 + i * (OPEN_H + BAR_H), y1: y0 + i * (OPEN_H + BAR_H) + OPEN_H })); }
 
 function spawnGate() {
-  const r = G.rng, n = G.n++, d = Math.min(1, n / 45), w = 52;
-  const inL = n >= 16 && n % 16 < 4;
+  const r = G.rng, n = G.n++, P = prof(n), d = P.d, w = 52;
+  const inL = P.zone(n);
   let type = inL ? 'L' : 'plain';
-  if (!inL && n >= G.nextQuiz && n !== UNLOCK.fet) { type = 'quiz'; G.nextQuiz = n + 11; }
+  const firsts = Object.values(P.firstAt);
+  if (!inL && P.quizEvery && n >= G.nextQuiz && !firsts.includes(n) && !P.zone(n - 1)) { type = 'quiz'; G.nextQuiz = n + P.quizEvery; }
   else if (!inL) {
-    const first = Object.keys(UNLOCK).find(k => UNLOCK[k] === n);
+    const first = Object.keys(P.firstAt).find(k => P.firstAt[k] === n && P.types.includes(k));
     if (first) type = first;
-    else if (n >= 6 && r() < 0.3 + 0.3 * d) { const afterL = n >= 17 && (n - 1) % 16 < 4, opts = Object.keys(UNLOCK).filter(k => n >= UNLOCK[k] && !(k === 'fet' && afterL)); type = opts[r() * opts.length | 0]; }
+    else if (n >= 5 && P.types.length && r() < P.sp) {
+      const afterL = P.zone(n - 1), opts = P.types.filter(k => n >= P.firstAt[k] && !(k === 'fet' && afterL));
+      if (opts.length) type = opts[r() * opts.length | 0];
+    }
   }
   const spacing = 210 - 36 * d;
   const gap = 168 - 50 * d + (inL ? 14 : 0) + (type === 'arc' ? 38 : 0) + (type === 'fet' ? 8 : 0) + (type === 'diode' ? 12 : 0);
   const x = n === 0 ? G.cam + W + 60 : G.lastX + spacing + (type === 'quiz' ? 190 : 0);
   let lo = 34 + gap / 2, hi = GROUND - 28 - gap / 2;
   let quiz = null;
-  if (type === 'quiz') { quiz = makeQuiz(G.quizN++); const k = quiz.answers.length, tot = k * OPEN_H + (k - 1) * BAR_H; lo = 34 + tot / 2; hi = GROUND - 28 - tot / 2; }
+  if (type === 'quiz') { quiz = makeQuiz(G.quizN++, P); const k = quiz.answers.length, tot = k * OPEN_H + (k - 1) * BAR_H; lo = 34 + tot / 2; hi = GROUND - 28 - tot / 2; }
   const maxD = inL || type === 'fet' ? 0.35 * gap + 40 : 0.55 * gap + 72;
   let c = n === 0 ? H * 0.45 : clamp(G.lastC + (r() * 2 - 1) * maxD, lo, hi);
   if (type === 'quiz') c = clamp(c, lo, hi);
   const g = { x, w: type === 'quiz' ? 60 : w, c, gap, type, inL, quiz, picked: -1, passed: false, minClear: 1e9, crossed: false, amp: 0, freq: 0, phase: 0, half: 0, open: 0, opening: false };
   if (type === 'ac') { g.amp = Math.min(26 + 38 * d, (hi - lo) / 2); g.c = c = clamp(c, lo + g.amp, hi - g.amp); g.freq = 0.5 + 0.45 * d; g.phase = r() * 6.2832; }
   if (type === 'arc') { g.half = 0.75 - 0.12 * d; g.phase = r() * 3; }
-  const kinds = { L: ['L', 'L'], ac: ['L', 'C'], diode: ['D', 'D'], arc: ['E', 'E'], fet: ['Q', 'Q'], quiz: ['U', 'U'] }[type] || [PLAIN[r() * 4 | 0], PLAIN[r() * 4 | 0]];
+  const kinds = { L: ['L', 'L'], ac: ['L', 'C'], diode: ['D', 'D'], arc: ['E', 'E'], fet: ['Q', 'Q'], quiz: ['U', 'U'] }[type] || [P.parts[r() * P.parts.length | 0], P.parts[r() * P.parts.length | 0]];
   g.top = makePart(kinds[0]); g.bot = makePart(kinds[1]);
   if (type === 'plain' && n < 4) { if (g.top.kind === 'L') g.top = makePart('R'); if (g.bot.kind === 'L') g.bot = makePart('C'); } // coils pull: none in the first gates
   G.gates.push(g);
@@ -318,9 +394,18 @@ function hit(cause, why) {
   $('pauseBtn').hidden = true;
 }
 
+function win() {
+  G.state = 'won'; G.deadT = 0; G.flash = .4; $('pauseBtn').hidden = true;
+  const wx = G.cam + PX; burst(wx, G.y, 60, COL.warn, 280, 1); burst(wx, G.y, 30, COL.good, 200, 1);
+  [523, 659, 784, 1047].forEach((f, i) => sfx.tone(f, f, .18, 'triangle', .07, i * .11));
+  const pr = progress(), L = G.level;
+  pr.unlocked = Math.max(pr.unlocked, Math.min(LEVELS.length, L.i + 2));
+  G.prevBest = pr.best[L.i] || 0; pr.best[L.i] = Math.max(G.prevBest, G.score); store.set('progress', pr);
+}
+
 /* passing a gate: the parts react */
 function passQuiz(g, wx) {
-  g.passed = true; G.passed++;
+  g.passed = true; G.passed++; G.dNow = prof(G.passed).d;
   const ops = quizOpens(g, g.c); let idx = ops.findIndex(o => G.y >= o.y0 && G.y <= o.y1);
   if (idx < 0) idx = ops.reduce((b, o, i) => Math.abs((o.y0 + o.y1) / 2 - G.y) < Math.abs((ops[b].y0 + ops[b].y1) / 2 - G.y) ? i : b, 0);
   g.picked = idx;
@@ -339,7 +424,7 @@ function passQuiz(g, wx) {
 
 function passGate(g, wx) {
   if (g.type === 'quiz') return passQuiz(g, wx);
-  g.passed = true; G.passed++;
+  g.passed = true; G.passed++; G.dNow = prof(G.passed).d;
   const tight = g.minClear < 6 && g.minClear > -R;
   if (tight) { G.tights++; addVolts(1.6); }
   else addVolts(0.3);
@@ -371,7 +456,7 @@ function step(dt) {
     G.vy += GRAV * (G.inL ? 0.85 : 1) * dt;
     // coils in ordinary gates pull the spark towards them
     for (const g of G.gates) {
-      if (g.type !== 'plain' || wx < g.x - 60 || wx > g.x + g.w + 10) continue;
+      if (g.type !== 'plain' || wx < g.x - 60 || wx > g.x + g.w + 10 || (g.top.kind === 'L' && g.bot.kind === 'L')) continue; // two coils facing: fields cancel
       const c = gateC(g, G.t);
       if (g.top.kind === 'L') { const dd = G.y - (c - g.gap / 2); if (dd < 75) { G.vy -= 560 * (1 - Math.max(0, dd) / 75) * dt; g.top.fx = Math.max(g.top.fx, 0.6); intro('coil'); } }
       if (g.bot.kind === 'L') { const dd = (c + g.gap / 2) - G.y; if (dd < 75) { G.vy += 560 * (1 - Math.max(0, dd) / 75) * dt; g.bot.fx = Math.max(g.bot.fx, 0.6); intro('coil'); } }
@@ -447,13 +532,16 @@ function step(dt) {
         }
       }
     }
+    if (G.level && G.score >= G.level.target) { win(); return; }
+    if (!G.level) { const lk = Math.floor(G.passed / 20) % ENDLESS_LOOK.length; if (lk !== G.look) setLook(lk); }
     G.gates = G.gates.filter(g => g.x + g.w > G.cam - 40);
     G.pickups = G.pickups.filter(p => p.x > G.cam - 40);
     G.zones = G.zones.filter(z => z.x1 > G.cam - 40);
     if (window.__bot) bot(wx);
-  } else if (G.state === 'dead') {
+  } else if (G.state === 'dead' || G.state === 'won') {
     G.deadT += dt;
-    if (G.deadT > 0.65 && !G.overShown) { G.overShown = true; showOver(); }
+    if (G.state === 'won') { G.cam += 60 * dt; G.y += (H * 0.42 - G.y) * dt * 2; if (Math.random() < dt * 14) burst(G.cam + 40 + Math.random() * (W - 80), 60 + Math.random() * 300, 18, ['#77c9a3', '#ddb45f', '#6dbcd6', '#f08a72'][Math.random() * 4 | 0], 150, .9, 120); }
+    if (G.deadT > (G.state === 'won' ? 1.1 : 0.65) && !G.overShown) { G.overShown = true; G.state === 'won' ? showWin() : showOver(); }
   }
   const wx = G.cam + PX;
   if (G.state !== 'dead') {
@@ -469,6 +557,7 @@ function step(dt) {
   if (G.banner) { G.banner.life -= dt; if (G.banner.life <= 0) G.banner = null; }
   if (G.quizDone) { G.quizDone.life -= dt; if (G.quizDone.life <= 0) G.quizDone = null; }
   G.shake = Math.max(0, G.shake - 28 * dt); G.flash = Math.max(0, G.flash - 2.5 * dt);
+  if (G.bgFade > 0) G.bgFade = Math.max(0, G.bgFade - dt / 1.4);
 }
 
 function bot(wx) { // test pilot, only when window.__bot is set (tools/bot-check.js)
@@ -489,35 +578,89 @@ function bot(wx) { // test pilot, only when window.__bot is set (tools/bot-check
 function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function glow(x, y, rad, rgb, a) { const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fill(); }
 
-function buildTile() {
-  const k = S * dpr, c = document.createElement('canvas');
+const tiles = {};
+function buildTile(lookIdx) {
+  const key = lookIdx; if (tiles[key]) return tiles[key];
+  const [themeName, motif, nClocks, nLeds] = lookIdx < 0 ? ['teal', null, 2, 2] : ENDLESS_LOOK[lookIdx];
+  const th = THEMES[themeName], k = S * dpr, c = document.createElement('canvas');
   c.width = Math.ceil(W * k); c.height = Math.ceil(H * k);
   const t = c.getContext('2d'); t.scale(k, k);
-  const r = rngFrom(7);
-  t.fillStyle = COL.board; t.fillRect(0, 0, W, H);
-  t.fillStyle = 'rgba(109,188,214,.05)';
+  const r = rngFrom(7 + Math.max(0, lookIdx) * 131);
+  t.fillStyle = th.board; t.fillRect(0, 0, W, H);
+  t.fillStyle = `rgba(${th.glow},.05)`;
   for (let x = 10; x < W; x += 20) for (let y = 10; y < H; y += 20) t.fillRect(x - .6, y - .6, 1.2, 1.2);
+  const silk = 'rgba(200,210,220,.13)';
+  // big silkscreen artwork of the level's circuit
+  if (motif) { t.save(); t.strokeStyle = 'rgba(220,228,236,.09)'; t.fillStyle = 'rgba(220,228,236,.09)'; t.lineWidth = 3; t.lineJoin = 'round'; t.lineCap = 'round'; MOTIFS[motif](t, W / 2, H * 0.46); t.restore(); }
   const paths = [];
   for (let i = 0; i < 16; i++) {
     let x = r() * W, y = 20 + r() * (H - 80); const pts = [[x, y]];
-    for (let s = 0; s < 4; s++) {
-      if (s % 2 === 0) x += 30 + r() * 90; else { const dy = (r() < .5 ? -1 : 1) * (15 + r() * 50); x += Math.abs(dy); y += dy; }
+    for (let s2 = 0; s2 < 4; s2++) {
+      if (s2 % 2 === 0) x += 30 + r() * 90; else { const dy = (r() < .5 ? -1 : 1) * (15 + r() * 50); x += Math.abs(dy); y += dy; }
       pts.push([x, y]);
     }
     paths.push(pts);
   }
   for (const off of [-W, 0, W]) for (const pts of paths) {
-    t.strokeStyle = COL.trace; t.lineWidth = 4; t.lineJoin = 'round'; t.lineCap = 'round';
+    t.strokeStyle = th.trace; t.lineWidth = 4; t.lineJoin = 'round'; t.lineCap = 'round';
     t.beginPath(); pts.forEach(([x, y], i) => i ? t.lineTo(x + off, y) : t.moveTo(x + off, y)); t.stroke();
     for (const [x, y] of [pts[0], pts[pts.length - 1]]) {
-      t.fillStyle = '#1d3d48'; t.beginPath(); t.arc(x + off, y, 5, 0, 6.2832); t.fill();
-      t.fillStyle = COL.board; t.beginPath(); t.arc(x + off, y, 2, 0, 6.2832); t.fill();
+      t.fillStyle = th.pad; t.beginPath(); t.arc(x + off, y, 5, 0, 6.2832); t.fill();
+      t.fillStyle = th.board; t.beginPath(); t.arc(x + off, y, 2, 0, 6.2832); t.fill();
     }
   }
-  t.font = '600 9px "Chakra Petch", system-ui'; t.fillStyle = 'rgba(147,162,177,.16)';
-  ['R12', 'C4', 'U3', 'TP1', 'L2', 'J1', 'D5', 'Q2', 'C17', 'R31', 'SW1', 'U8'].forEach((s, i) => t.fillText(s, 14 + (i * 97) % (W - 40), 30 + i * 49));
-  for (let i = 0; i < 10; i++) { const x = 20 + r() * (W - 40), y = 20 + r() * (H - 90); t.fillStyle = 'rgba(201,138,74,.18)'; t.fillRect(x, y, 6, 4); t.fillRect(x + 10, y, 6, 4); }
-  tile = c;
+  // small parts scattered over the board (drawn on the tile and its wrap-around copies)
+  const parts = [];
+  for (let i = 0; i < 26; i++) parts.push([r() * W, 16 + r() * (H - 70), r() * 6 | 0, r()]);
+  for (const off of [-W, 0, W]) for (const [x0, y, kind, v] of parts) {
+    const x = x0 + off;
+    if (kind === 0) { t.fillStyle = 'rgba(201,138,74,.28)'; t.fillRect(x, y, 4, 5); t.fillRect(x + 10, y, 4, 5); t.fillStyle = 'rgba(30,30,30,.55)'; t.fillRect(x + 3, y + .5, 8, 4); } // SMD resistor
+    else if (kind === 1) { t.fillStyle = 'rgba(201,138,74,.28)'; t.fillRect(x, y, 4, 5); t.fillRect(x + 10, y, 4, 5); t.fillStyle = 'rgba(150,120,80,.45)'; t.fillRect(x + 3, y + .5, 8, 4); } // SMD capacitor
+    else if (kind === 2) { const n = 4; t.fillStyle = 'rgba(170,180,189,.25)'; for (let j = 0; j < n; j++) { t.fillRect(x - 3, y + 3 + j * 5, 3, 2); t.fillRect(x + 16, y + 3 + j * 5, 3, 2); } t.fillStyle = 'rgba(20,22,26,.75)'; t.fillRect(x, y, 16, n * 5 + 3); t.fillStyle = 'rgba(200,210,220,.25)'; t.beginPath(); t.arc(x + 3, y + 3, 1.2, 0, 6.2832); t.fill(); } // SOIC chip
+    else if (kind === 3) { t.fillStyle = 'rgba(190,198,206,.22)'; t.beginPath(); t.ellipse(x + 10, y + 4, 11, 5, 0, 0, 6.2832); t.fill(); t.font = '600 5px "Chakra Petch", system-ui'; t.fillStyle = 'rgba(20,22,26,.6)'; t.fillText('16.000', x + 2, y + 6); } // crystal
+    else if (kind === 4) { t.strokeStyle = silk; t.lineWidth = 1; for (let j = 0; j < 5; j++) { t.strokeRect(x + j * 7, y, 6, 6); t.fillStyle = 'rgba(201,138,74,.25)'; t.beginPath(); t.arc(x + j * 7 + 3, y + 3, 1.6, 0, 6.2832); t.fill(); } } // pin header
+    else { t.fillStyle = 'rgba(190,198,206,.18)'; t.beginPath(); t.arc(x + 7, y + 7, 7, 0, 6.2832); t.fill(); t.fillStyle = 'rgba(20,22,26,.45)'; t.beginPath(); t.arc(x + 7, y + 7, 7, 2.3, 4.0); t.lineTo(x + 7, y + 7); t.fill(); } // electrolytic seen from above
+  }
+  t.font = '600 9px "Chakra Petch", system-ui'; t.fillStyle = 'rgba(200,210,220,.14)';
+  ['R12', 'C4', 'U3', 'TP1', 'L2', 'J1', 'D5', 'Q2', 'C17', 'R31', 'SW1', 'Y1'].forEach((s2, i) => t.fillText(s2, 14 + (i * 97) % (W - 40), 30 + i * 49));
+  // live parts: clock signals running along traces, status LEDs
+  const clocks = paths.slice(0, nClocks).map((pts, i) => {
+    const segs = []; let len = 0;
+    for (let j = 1; j < pts.length; j++) { const l = Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]); segs.push([pts[j - 1], pts[j], len, l]); len += l; }
+    return { segs, len, speed: 90 + i * 35, phase: i * 47 };
+  });
+  const LEDC = ['255,80,70', '120,255,140', '255,200,80', '110,180,255'];
+  const leds = Array.from({ length: nLeds }, (_, i) => ({ x: 20 + r() * (W - 40), y: 30 + r() * (H - 110), col: LEDC[(r() * 4) | 0], rate: 1 + r() * 3, ph: r() * 6 }));
+  return tiles[key] = { canvas: c, clocks, leds, glow: th.glow };
+}
+const MOTIFS = { // big faint silkscreen pictures, one per circuit
+  battery(t, x, y) { t.strokeRect(x - 50, y - 90, 100, 180); t.fillRect(x - 18, y - 104, 36, 14); t.font = '700 46px "Chakra Petch", system-ui'; t.textAlign = 'center'; t.fillText('+', x, y - 30); t.fillText('−', x, y + 62); },
+  chip555(t, x, y) { t.strokeRect(x - 55, y - 95, 110, 190); for (let i = 0; i < 4; i++) { t.strokeRect(x - 75, y - 70 + i * 45, 20, 14); t.strokeRect(x + 55, y - 70 + i * 45, 20, 14); } t.beginPath(); t.arc(x, y - 95, 14, 0, Math.PI); t.stroke(); t.font = '700 26px "Chakra Petch", system-ui'; t.textAlign = 'center'; t.save(); t.translate(x, y); t.rotate(-Math.PI / 2); t.fillText('NE555', 0, 9); t.restore(); },
+  ldr(t, x, y) { t.beginPath(); t.arc(x, y, 70, 0, 6.2832); t.stroke(); t.beginPath(); t.moveTo(x - 45, y); for (let i = 0; i < 8; i++) t.lineTo(x - 45 + i * 12 + 6, y + (i % 2 ? -14 : 14)); t.lineTo(x + 45, y); t.stroke(); for (const o of [-30, 0]) { t.beginPath(); t.moveTo(x - 110 + o, y - 110); t.lineTo(x - 60 + o, y - 60); t.moveTo(x - 60 + o, y - 60); t.lineTo(x - 78 + o, y - 62); t.moveTo(x - 60 + o, y - 60); t.lineTo(x - 62 + o, y - 78); t.stroke(); } },
+  speaker(t, x, y) { t.beginPath(); t.moveTo(x - 60, y - 30); t.lineTo(x - 30, y - 30); t.lineTo(x + 20, y - 80); t.lineTo(x + 20, y + 80); t.lineTo(x - 30, y + 30); t.lineTo(x - 60, y + 30); t.closePath(); t.stroke(); for (const rr2 of [50, 80, 110]) { t.beginPath(); t.arc(x + 20, y, rr2, -0.6, 0.6); t.stroke(); } },
+  antenna(t, x, y) { t.beginPath(); t.moveTo(x, y + 110); t.lineTo(x, y - 60); t.moveTo(x - 40, y + 110); t.lineTo(x, y - 10); t.lineTo(x + 40, y + 110); t.stroke(); for (const rr2 of [30, 55, 80]) { t.beginPath(); t.arc(x, y - 60, rr2, -2.5, -0.64); t.stroke(); } },
+  usb(t, x, y) { t.beginPath(); t.roundRect ? t.roundRect(x - 80, y - 32, 160, 64, 32) : t.rect(x - 80, y - 32, 160, 64); t.stroke(); t.fillRect(x - 50, y - 6, 100, 12); t.font = '700 30px "Chakra Petch", system-ui'; t.textAlign = 'center'; t.fillText('5V 3A', x, y + 90); },
+  jack(t, x, y) { t.beginPath(); t.arc(x, y - 30, 45, 0, 6.2832); t.stroke(); t.beginPath(); t.arc(x, y - 30, 16, 0, 6.2832); t.stroke(); t.beginPath(); for (let i = 0; i <= 60; i++) { const xx = x - 110 + i * 3.7, v = Math.max(-1, Math.min(1, Math.sin(i / 5) * 2.2)); i ? t.lineTo(xx, y + 80 - v * 22) : t.moveTo(xx, y + 80 - v * 22); } t.stroke(); },
+  mcu(t, x, y) { t.save(); t.translate(x, y); t.rotate(Math.PI / 4); t.strokeRect(-60, -60, 120, 120); for (let i = 0; i < 8; i++) { const o = -49 + i * 14; t.fillRect(o, -72, 6, 10); t.fillRect(o, 62, 6, 10); t.fillRect(-72, o, 10, 6); t.fillRect(62, o, 10, 6); } t.restore(); t.font = '700 15px "Chakra Petch", system-ui'; t.textAlign = 'center'; t.fillText('ATmega328P', x, y + 6); t.fillText('16 MHz', x, y + 128); },
+  motors(t, x, y) { for (const [dx, dy] of [[-80, -110], [80, -110], [-80, 110], [80, 110]]) { t.beginPath(); t.arc(x + dx, y + dy, 34, 0, 6.2832); t.stroke(); t.beginPath(); t.arc(x + dx, y + dy, 8, 0, 6.2832); t.fill(); } t.beginPath(); t.moveTo(x - 80, y - 110); t.lineTo(x + 80, y + 110); t.moveTo(x + 80, y - 110); t.lineTo(x - 80, y + 110); t.stroke(); t.strokeRect(x - 28, y - 28, 56, 56); },
+  igbt(t, x, y) { for (const dy of [-90, 0, 90]) { t.strokeRect(x - 70, y + dy - 34, 140, 68); t.beginPath(); t.arc(x - 45, y + dy, 9, 0, 6.2832); t.arc(x + 45, y + dy, 9, 0, 6.2832); t.stroke(); } t.font = '700 22px "Chakra Petch", system-ui'; t.textAlign = 'center'; t.fillText('400 V', x, y + 165); },
+  tesla(t, x, y) { for (let i = 0; i < 12; i++) { t.beginPath(); t.ellipse(x, y + 100 - i * 14, 26, 6, 0, 0, 6.2832); t.stroke(); } t.beginPath(); t.ellipse(x, y - 80, 60, 22, 0, 0, 6.2832); t.stroke(); t.lineWidth = 4; t.beginPath(); t.moveTo(x + 55, y - 90); t.lineTo(x + 100, y - 140); t.lineTo(x + 85, y - 150); t.lineTo(x + 130, y - 200); t.stroke(); t.beginPath(); t.moveTo(x - 55, y - 90); t.lineTo(x - 95, y - 120); t.lineTo(x - 82, y - 135); t.lineTo(x - 125, y - 170); t.stroke(); }
+};
+function setLook(idx) {
+  if (G.look === idx) return;
+  G.bgPrev = G.look === -2 ? null : buildTile(G.look); G.bgFade = G.bgPrev ? 1 : 0; G.look = idx; G.bg = buildTile(idx);
+}
+function drawBoardLayer(bg, tx, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(bg.canvas, tx, 0, W, H); ctx.drawImage(bg.canvas, tx + W, 0, W, H);
+  for (const off of [tx, tx + W]) {
+    for (const ck of bg.clocks) { // a clock pulse running along its trace
+      let d = (G.clock * ck.speed + ck.phase) % (ck.len + 40);
+      for (const [a, b, s0, l] of ck.segs) if (d >= s0 && d <= s0 + l) { const k = (d - s0) / l, x = off + lerp(a[0], b[0], k), y = lerp(a[1], b[1], k); glow(x, y, 9, bg.glow, .55 * alpha); ctx.fillStyle = `rgba(255,255,255,${.8 * alpha})`; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    }
+    for (const L of bg.leds) { const on = Math.sin(G.clock * L.rate + L.ph) > 0; ctx.fillStyle = `rgba(${L.col},${(on ? .95 : .18) * alpha})`; ctx.fillRect(off + L.x - 3, L.y - 2, 6, 4); if (on) glow(off + L.x, L.y, 12, L.col, .4 * alpha); }
+  }
+  ctx.globalAlpha = 1;
 }
 
 function resize() {
@@ -525,7 +668,8 @@ function resize() {
   const cw = innerWidth, ch = innerHeight;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   S = Math.min(cw / W, ch / H); OX = (cw - W * S) / 2; OY = (ch - H * S) / 2;
-  buildTile();
+  for (const k in tiles) delete tiles[k];
+  G.bg = buildTile(G.look); G.bgPrev = null; G.bgFade = 0;
 }
 
 function rotText(text, x, y, col) {
@@ -765,11 +909,12 @@ function render(a) {
   ctx.globalAlpha = .32;
   const L = -OX / S, T = -OY / S, RT = W + OX / S, B = H + OY / S;
   for (let yy = Math.floor(T / H) * H; yy < B; yy += H)
-    for (let xx = tx + Math.floor((L - tx) / W) * W; xx < RT; xx += W) ctx.drawImage(tile, xx, yy, W, H);
+    for (let xx = tx + Math.floor((L - tx) / W) * W; xx < RT; xx += W) ctx.drawImage(G.bg.canvas, xx, yy, W, H);
   ctx.globalAlpha = 1;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.translate(sx, sy);
-  ctx.drawImage(tile, tx, 0, W, H); ctx.drawImage(tile, tx + W, 0, W, H);
+  drawBoardLayer(G.bg, tx, 1);
+  if (G.bgPrev && G.bgFade > 0) drawBoardLayer(G.bgPrev, tx, G.bgFade);
   // inductor zones
   for (const z of G.zones) {
     const x0 = z.x0 - cam, x1 = z.x1 - cam; if (x1 < 0 || x0 > W) continue;
@@ -835,10 +980,11 @@ function render(a) {
   ctx.font = '700 11px "Chakra Petch", system-ui'; ctx.fillStyle = 'rgba(232,200,160,.45)'; ctx.textAlign = 'left';
   for (let x = -(cam % 120); x < W; x += 120) { ctx.fillText('GND', x + 16, GROUND + 22); ctx.beginPath(); ctx.arc(x + 78, GROUND + 18, 3, 0, 6.2832); ctx.fill(); }
   // HUD
-  if (G.state === 'play' || G.state === 'dead' || G.state === 'paused') {
+  if (G.state === 'play' || G.state === 'dead' || G.state === 'paused' || G.state === 'won') {
     ctx.textAlign = 'center'; ctx.font = '700 48px "Chakra Petch", system-ui'; ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(5,9,12,.85)'; ctx.lineWidth = 7; ctx.strokeText(G.score, W / 2, 66);
     ctx.fillStyle = COL.ink; ctx.fillText(G.score, W / 2, 66);
+    ctx.fillStyle = 'rgba(5,9,12,.62)'; rr(6, 10, 112, G.mode === 'daily' ? 84 : 66, 10); ctx.fill();
     ctx.textAlign = 'left'; ctx.font = '600 11px "Chakra Petch", system-ui';
     ctx.fillStyle = G.shield ? COL.warn : COL.silk; ctx.fillText(G.shield ? 'SHIELD READY' : 'CHARGE', 14, 22);
     for (let i = 0; i < 5; i++) { ctx.fillStyle = G.shield ? COL.warn : i < G.charge ? '#8fc3e0' : 'rgba(147,162,177,.2)'; rr(14 + i * 15, 28, 12, 7, 2); ctx.fill(); }
@@ -849,6 +995,12 @@ function render(a) {
     ctx.fillStyle = 'rgba(232,238,244,.35)'; for (const v of [4, 7, 10]) ctx.fillRect(14 + 72 * v / 12, 59, 1, 9);
     ctx.font = '700 18px "Chakra Petch", system-ui'; ctx.fillStyle = m > 1 ? (m >= 3 ? COL.warn : COL.cyan) : 'rgba(147,162,177,.45)'; ctx.fillText('×' + m, 92, 68);
     if (G.mode === 'daily') { ctx.font = '600 11px "Chakra Petch", system-ui'; ctx.fillStyle = COL.silk; ctx.fillText('DAILY ' + today(), 14, 86); }
+    if (G.level) {
+      const Lv = G.level, C = CLASSES[Lv.cls], f = Math.min(1, G.score / Lv.target);
+      ctx.fillStyle = 'rgba(5,9,12,.6)'; ctx.fillRect(0, 0, W, 5); ctx.fillStyle = C.col; ctx.fillRect(0, 0, W * f, 5);
+      ctx.textAlign = 'center'; ctx.font = '600 11px "Chakra Petch", system-ui'; ctx.fillStyle = COL.silk;
+      ctx.fillText('LEVEL ' + (Lv.i + 1) + ' · ' + Lv.name.toUpperCase() + ' · ' + Math.min(G.score, Lv.target) + ' / ' + Lv.target, W / 2, 84);
+    }
     if (G.inL && G.state === 'play') {
       ctx.textAlign = 'center'; ctx.font = '600 12px "Chakra Petch", system-ui'; ctx.fillStyle = 'rgba(5,9,12,.7)';
       rr(W / 2 - 112, GROUND - 32, 224, 22, 11); ctx.fill(); ctx.fillStyle = COL.warn; ctx.fillText('INDUCTOR ZONE · the current lags', W / 2, GROUND - 17);
@@ -879,7 +1031,15 @@ function render(a) {
     ctx.textAlign = 'center'; ctx.globalAlpha = .65 + .35 * Math.sin(G.clock * 4);
     ctx.font = '700 22px "Chakra Petch", system-ui'; ctx.fillStyle = COL.ink; ctx.fillText('Tap to send current', W / 2, H * 0.62);
     ctx.globalAlpha = 1; ctx.font = '500 13px "Chakra Petch", system-ui'; ctx.fillStyle = COL.silk;
-    ctx.fillText(G.mode === 'daily' ? 'Daily circuit · ' + today() : 'Endless', W / 2, H * 0.62 + 24);
+    if (G.level) {
+      const Lv = G.level, C = CLASSES[Lv.cls];
+      ctx.fillStyle = 'rgba(5,9,12,.78)'; rr(W / 2 - 140, H * 0.24 - 30, 280, 104, 14); ctx.fill();
+      ctx.font = '700 12px "Chakra Petch", system-ui'; ctx.fillStyle = C.col; ctx.fillText('LEVEL ' + (Lv.i + 1) + ' · ' + C.name.toUpperCase(), W / 2, H * 0.24 - 8);
+      ctx.font = '700 28px "Chakra Petch", system-ui'; ctx.fillStyle = COL.ink; ctx.fillText(Lv.name, W / 2, H * 0.24 + 22);
+      ctx.font = '500 13px "Chakra Petch", system-ui'; ctx.fillStyle = COL.silk; ctx.fillText(Lv.circuit, W / 2, H * 0.24 + 42);
+      ctx.fillStyle = COL.warn; ctx.fillText('Reach ' + Lv.target + ' points', W / 2, H * 0.24 + 62);
+      ctx.fillStyle = COL.silk; ctx.fillText('Tap anywhere to start', W / 2, H * 0.62 + 24);
+    } else ctx.fillText(G.mode === 'daily' ? 'Daily circuit · ' + today() : 'Endless', W / 2, H * 0.62 + 24);
   }
   if (G.flash > 0) { ctx.fillStyle = `rgba(240,138,114,${G.flash * .35})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   ctx.restore();
@@ -887,17 +1047,48 @@ function render(a) {
 }
 
 /* ---------- screens ---------- */
-const bestKey = () => G.mode === 'daily' ? 'daily.' + today() : 'endless';
+const bestKey = () => G.mode === 'daily' ? 'daily.' + today() : G.mode === 'level' ? 'level.' + G.level.i : 'endless';
 function showMenu() {
   G.state = 'menu'; $('pauseBtn').hidden = true;
-  $('menu').hidden = false; $('over').hidden = true; $('pause').hidden = true;
+  only('menu'); setLook(-1);
+  const pr = progress(), nx = LEVELS[Math.min(pr.unlocked, LEVELS.length) - 1];
+  $('nextLevel').textContent = pr.unlocked > 1 ? 'Next up: ' + nx.name + ' (' + CLASSES[nx.cls].name + ')' : 'Start with the flashlight';
   const be = store.get('endless', 0), bd = store.get('daily.' + today(), 0);
   $('bestEndless').textContent = 'Best ' + be + (be ? ' · ' + rankOf(be) : '');
-  $('bestDaily').textContent = bd ? 'Today\'s best ' + bd + ' · same board for all' : 'Same board for everyone today';
+  $('bestDaily').textContent = bd ? 'Today\'s best ' + bd : 'Same board for all';
 }
-function start(mode) {
+const PANELS = ['menu', 'levels', 'win', 'over', 'pause'];
+const only = id => PANELS.forEach(p => $(p).hidden = p !== id);
+function start(mode, levelIdx) {
   sfx.init(); reset(mode);
-  $('menu').hidden = true; $('over').hidden = true; $('pause').hidden = true; $('shareOut').textContent = '';
+  if (mode === 'level') { G.level = LEVELS[levelIdx]; G.nextQuiz = 9; setLook(levelIdx); } else setLook(0);
+  G.dNow = prof(0).d;
+  only(null); $('shareOut').textContent = '';
+}
+function showLevels() {
+  G.state = 'menu'; $('pauseBtn').hidden = true; only('levels');
+  const pr = progress(); let html = '', lastCls = '';
+  LEVELS.forEach((L, i) => {
+    const C = CLASSES[L.cls], locked = i >= pr.unlocked, best = pr.best[i] || 0, done = best >= L.target;
+    if (L.cls !== lastCls) { html += '<div class="cls" style="color:' + C.col + '">' + C.name.toUpperCase() + '</div>'; lastCls = L.cls; }
+    html += '<button class="lvl' + (done ? ' done' : '') + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '><span class="no">' + (done ? '✓' : i + 1) + '</span>' +
+      '<span><span class="nm">' + L.name + '</span><span class="ci">' + (locked ? 'Locked: finish level ' + i : L.circuit) + '</span></span>' +
+      '<span class="cl" style="color:' + C.col + '">' + L.target + ' pts<span>' + (best ? 'best ' + best : '') + '</span></span></button>';
+  });
+  $('levelList').innerHTML = html;
+  $('levelList').querySelectorAll('.lvl').forEach(b => b.onclick = () => start('level', +b.dataset.i));
+  const firstOpen = $('levelList').querySelector('.lvl:not(:disabled):not(.done)') || $('levelList').querySelector('.lvl');
+  setTimeout(() => firstOpen && firstOpen.focus({ preventScroll: false }), 30);
+}
+function showWin() {
+  const L = G.level, last = L.i === LEVELS.length - 1;
+  $('winName').textContent = 'Level ' + (L.i + 1) + ' · ' + L.name + ': ' + L.circuit.toLowerCase();
+  $('winScore').textContent = G.score;
+  $('winBest').textContent = G.score > G.prevBest && G.prevBest ? 'New best! (was ' + G.prevBest + ')' : G.prevBest ? 'Best ' + Math.max(G.prevBest, G.score) : '';
+  $('winStats').textContent = G.passed + ' gates · ' + G.tights + ' tight' + (G.quizTried ? ' · circuits ' + G.quizRight + '/' + G.quizTried : '');
+  $('nextBtn').textContent = last ? 'Play endless' : 'Next: ' + LEVELS[L.i + 1].name;
+  only('win'); G.overAt = performance.now();
+  setTimeout(() => $('nextBtn').focus({ preventScroll: true }), 50);
 }
 function showOver() {
   const k = bestKey(), prev = store.get(k, 0), isNew = G.score > prev;
@@ -908,7 +1099,8 @@ function showOver() {
   $('best').className = 'best' + (isNew ? ' new' : '');
   $('stats').textContent = G.passed + ' gates · ' + G.tights + ' tight · peak ' + G.peakV.toFixed(1) + ' V' + (G.quizTried ? ' · circuits ' + G.quizRight + '/' + G.quizTried : '');
   $('shareOut').textContent = '';
-  $('over').hidden = false; G.overAt = performance.now();
+  if (G.level) $('stats').textContent += ' · reached ' + G.score + ' / ' + G.level.target;
+  only('over'); G.overAt = performance.now();
   setTimeout(() => $('retry').focus({ preventScroll: true }), 50);
 }
 function pause() { if (G.state !== 'play') return; G.state = 'paused'; $('pause').hidden = false; $('pauseBtn').hidden = true; }
@@ -921,9 +1113,12 @@ function setMute(m) {
 const canRetry = () => G.state === 'dead' && G.overShown && performance.now() - G.overAt > 350;
 
 $('playEndless').onclick = () => start('endless');
+$('playLevels').onclick = showLevels;
+$('levelsBack').onclick = showMenu; $('winLevels').onclick = showLevels;
+$('nextBtn').onclick = () => { if (performance.now() - G.overAt < 350) return; const L = G.level; L.i === LEVELS.length - 1 ? start('endless') : start('level', L.i + 1); };
 $('playDaily').onclick = () => start('daily');
-$('retry').onclick = () => { if (canRetry()) start(G.mode); };
-$('menuBtn').onclick = showMenu; $('quit').onclick = showMenu;
+$('retry').onclick = () => { if (canRetry()) start(G.mode, G.level && G.level.i); };
+$('menuBtn').onclick = () => G.level ? showLevels() : showMenu(); $('quit').onclick = showMenu;
 $('resume').onclick = resume; $('pauseBtn').onclick = pause;
 $('muteBtn').onclick = () => { sfx.init(); setMute(!sfx.muted); };
 $('shareBtn').onclick = () => {
@@ -938,18 +1133,18 @@ addEventListener('keydown', e => {
   const k = e.code;
   if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
     if (G.state === 'ready' || G.state === 'play') { e.preventDefault(); sfx.init(); pulse(); }
-    else if (G.state === 'dead' && canRetry()) { e.preventDefault(); start(G.mode); }
+    else if (G.state === 'dead' && canRetry()) { e.preventDefault(); start(G.mode, G.level && G.level.i); }
     else if (G.state === 'paused') { e.preventDefault(); resume(); }
   } else if (k === 'Escape' || k === 'KeyP') { G.state === 'paused' ? resume() : pause(); }
   else if (k === 'KeyM') setMute(!sfx.muted);
-  else if (k === 'Enter' && G.state === 'dead' && canRetry()) { e.preventDefault(); start(G.mode); }
+  else if (k === 'Enter' && G.state === 'dead' && canRetry()) { e.preventDefault(); start(G.mode, G.level && G.level.i); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('resize', resize);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-resize(); setMute(sfx.muted); showMenu();
-if (document.fonts && document.fonts.load) document.fonts.load('600 12px "Chakra Petch"').then(buildTile, () => {});
+G.look = -1; resize(); setMute(sfx.muted); showMenu();
+if (document.fonts && document.fonts.load) document.fonts.load('600 12px "Chakra Petch"').then(() => resize(), () => {});
 
 let last = performance.now(), acc = 0;
 function frame(now) {
@@ -959,7 +1154,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.VD = { G, start, pulse, showMenu };
+window.VD = { G, start, pulse, showMenu, showLevels, LEVELS };
 }
 </script>
 </body>
