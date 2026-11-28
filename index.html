@@ -167,6 +167,15 @@ const VALS = {
   Q: ['2N3904', 'BC547', '2N2222'], E: ['90 V GDT', '230 V GDT', '350 V GDT']
 };
 const PLAIN = ['R', 'C', 'L', 'U'];
+const LPARTS = { // parts that belong to particular circuits: designator prefix and values
+  B: ['BT', ['AA 1.5 V', 'AAA 1.5 V', '18650 3.7 V']], A: ['LED', ['red', 'green', 'white', 'blue', 'amber']],
+  S: ['SW', ['tact switch', 'push button']], Z: ['BZ', ['piezo 4 kHz', 'buzzer 5 V']], P: ['LDR', ['LDR 10 kΩ', 'LDR 1 MΩ']],
+  K: ['RV', ['10 kΩ pot', '100 kΩ pot', '500 kΩ pot']], J: ['J', ['1/4" jack', '3.5 mm jack']], X: ['Y', ['16 MHz', '8 MHz', '12 MHz']],
+  H: ['P', ['1×8 header', '1×6 header', '2×3 ICSP']], T: ['L', ['toroid 22 µH', 'toroid 100 µH', 'toroid 4.7 µH']],
+  M: ['M', ['2204 motor', '2306 motor', '1407 motor']], F: ['C', ['film 10 µF', 'film 470 nF', 'film 2.2 µF']],
+  W: ['HS', ['heatsink', 'fin stack']], G: ['Q', ['IGBT 600 V', 'IGBT 1200 V']]
+};
+const LEDRGB = { red: '255,70,60', green: '90,230,120', white: '235,240,255', blue: '90,150,255', amber: '255,180,60' };
 const UNLOCK = { diode: 5, ac: 8, arc: 11, fet: 22 };
 const INTRO = { diode: ['DIODE', 'Cross its middle line going up'], ac: ['LC GATE', 'The gap swings: time it'], arc: ['SPARK GAP', 'One half arcs: fly the quiet half'],
   fet: ['TRANSISTOR', 'Touch its B pad to switch it on'], L: ['INDUCTOR ZONE', 'The current lags behind your taps'], coil: ['COIL', 'Its magnetic field pulls you in'] };
@@ -191,17 +200,17 @@ const THEMES = { // solder-mask colours real boards come in
   storm:  { board: '#0c0a1a', trace: '#1e1a3c', pad: '#2b2556', glow: '200,180,255' }
 };
 const LEVELS = [
-  { name: 'Flashlight',    circuit: 'Battery, switch and an LED',            cls: 'easy',    theme: 'green',   motif: 'battery', target: 40,  types: [],                             zones: false, quiz: 0,  parts: 'RRCC', clocks: 0, leds: 3 },
-  { name: 'Blinky',        circuit: 'A 555 timer flashing an LED',           cls: 'easy',    theme: 'blue',    motif: 'chip555', target: 60,  types: ['diode'],                      zones: false, quiz: 12, parts: 'RCUU', clocks: 2, leds: 4 },
-  { name: 'Night light',   circuit: 'Light sensor switching a transistor',   cls: 'easy',    theme: 'purple',  motif: 'ldr',     target: 80,  types: ['diode', 'fet'],               zones: false, quiz: 12, parts: 'RRCU', clocks: 1, leds: 2 },
-  { name: 'Doorbell',      circuit: 'A buzzer singing through an LC tank',   cls: 'easy',    theme: 'red',     motif: 'speaker', target: 100, types: ['diode', 'ac'],                zones: false, quiz: 11, parts: 'RCLU', clocks: 2, leds: 2 },
-  { name: 'AM radio',      circuit: 'A tuned coil pulling in a station',     cls: 'normal',  theme: 'teal',    motif: 'antenna', target: 120, types: ['ac', 'diode'],                zones: true,  quiz: 11, parts: 'LLCCR', clocks: 2, leds: 2 },
-  { name: 'Phone charger', circuit: 'A buck converter, 5 V at 3 A',          cls: 'normal',  theme: 'black',   motif: 'usb',     target: 140, types: ['diode', 'ac', 'fet'],         zones: true,  quiz: 10, parts: 'LCCRU', clocks: 3, leds: 2 },
-  { name: 'Guitar pedal',  circuit: 'Op-amp fuzz with clipping diodes',      cls: 'normal',  theme: 'amber',   motif: 'jack',    target: 160, types: ['diode', 'ac', 'arc'],         zones: true,  quiz: 10, parts: 'RCUD', clocks: 2, leds: 3 },
-  { name: 'Arduino',       circuit: 'A microcontroller on a 16 MHz clock',   cls: 'normal',  theme: 'arduino', motif: 'mcu',     target: 180, types: ['diode', 'fet', 'ac', 'arc'],  zones: true,  quiz: 9,  parts: 'UUCR', clocks: 5, leds: 4 },
-  { name: 'Drone',         circuit: 'Flight controller and motor drivers',   cls: 'hard',    theme: 'navy',    motif: 'motors',  target: 220, types: ['diode', 'fet', 'ac', 'arc'],  zones: true,  quiz: 9,  parts: 'UQCL', clocks: 4, leds: 4 },
-  { name: 'Electric car',  circuit: 'The inverter driving a 400 V motor',    cls: 'hard',    theme: 'copper',  motif: 'igbt',    target: 260, types: ['fet', 'arc', 'ac', 'diode'],  zones: true,  quiz: 8,  parts: 'QQCL', clocks: 3, leds: 2 },
-  { name: 'Tesla coil',    circuit: 'Half a million volts, singing',         cls: 'extreme', theme: 'storm',   motif: 'tesla',   target: 300, types: ['arc', 'ac', 'fet', 'diode'],  zones: true,  quiz: 8,  parts: 'LECU', clocks: 3, leds: 2 }
+  { name: 'Flashlight',    circuit: 'Battery, switch and an LED',            cls: 'easy',    theme: 'green',   motif: 'battery', target: 40,  types: [],                             zones: false, quiz: 0,  parts: 'BBASRC', props: ['cells', 'ledbeam', 'switch'], amb: null, clocks: 0, leds: 3 },
+  { name: 'Blinky',        circuit: 'A 555 timer flashing an LED',           cls: 'easy',    theme: 'blue',    motif: 'chip555', target: 60,  types: ['diode'],                      zones: false, quiz: 12, parts: 'UUAARC', props: ['chip555', 'ledbar'], amb: null, clocks: 2, leds: 4 },
+  { name: 'Night light',   circuit: 'Light sensor switching a transistor',   cls: 'easy',    theme: 'purple',  motif: 'ldr',     target: 80,  types: ['diode', 'fet'],               zones: false, quiz: 12, parts: 'PPQRAC', props: ['moon', 'ledbeam'], amb: 'fireflies', clocks: 1, leds: 2 },
+  { name: 'Doorbell',      circuit: 'A buzzer singing through an LC tank',   cls: 'easy',    theme: 'red',     motif: 'speaker', target: 100, types: ['diode', 'ac'],                zones: false, quiz: 11, parts: 'ZZSRCL', props: ['bell', 'speaker'], amb: null, clocks: 2, leds: 2 },
+  { name: 'AM radio',      circuit: 'A tuned coil pulling in a station',     cls: 'normal',  theme: 'teal',    motif: 'antenna', target: 120, types: ['ac', 'diode'],                zones: true,  quiz: 11, parts: 'LLCKJR', props: ['tuner', 'waves', 'speaker'], amb: null, clocks: 2, leds: 2 },
+  { name: 'Phone charger', circuit: 'A buck converter, 5 V at 3 A',          cls: 'normal',  theme: 'black',   motif: 'usb',     target: 140, types: ['diode', 'ac', 'fet'],         zones: true,  quiz: 10, parts: 'TTCFQU', props: ['usbc', 'toroidbig'], amb: null, clocks: 3, leds: 2 },
+  { name: 'Guitar pedal',  circuit: 'Op-amp fuzz with clipping diodes',      cls: 'normal',  theme: 'amber',   motif: 'jack',    target: 160, types: ['diode', 'ac', 'arc'],         zones: true,  quiz: 10, parts: 'KKJDUR', props: ['knobs', 'scope'], amb: null, clocks: 2, leds: 3 },
+  { name: 'Arduino',       circuit: 'A microcontroller on a 16 MHz clock',   cls: 'normal',  theme: 'arduino', motif: 'mcu',     target: 180, types: ['diode', 'fet', 'ac', 'arc'],  zones: true,  quiz: 9,  parts: 'UUXHRC', props: ['header', 'atmega'], amb: 'bits', clocks: 5, leds: 4 },
+  { name: 'Drone',         circuit: 'Flight controller and motor drivers',   cls: 'hard',    theme: 'navy',    motif: 'motors',  target: 220, types: ['diode', 'fet', 'ac', 'arc'],  zones: true,  quiz: 9,  parts: 'MMUQCT', props: ['prop', 'imu', 'prop'], amb: null, clocks: 4, leds: 4 },
+  { name: 'Electric car',  circuit: 'The inverter driving a 400 V motor',    cls: 'hard',    theme: 'copper',  motif: 'igbt',    target: 260, types: ['fet', 'arc', 'ac', 'diode'],  zones: true,  quiz: 8,  parts: 'GGFWQC', props: ['busbar', 'heatsinkbig'], amb: 'heat', clocks: 3, leds: 2 },
+  { name: 'Tesla coil',    circuit: 'Half a million volts, singing',         cls: 'extreme', theme: 'storm',   motif: 'tesla',   target: 300, types: ['arc', 'ac', 'fet', 'diode'],  zones: true,  quiz: 8,  parts: 'TTEFCL', props: ['primary', 'toroidtop'], amb: 'lightning', clocks: 3, leds: 2 }
 ];
 LEVELS.forEach((L, i) => { L.i = i; L.gates = Math.round(L.target / 2.2); });
 const ENDLESS_LOOK = LEVELS.map(L => [L.theme, L.motif, L.clocks, L.leds]); // endless and daily travel through every circuit
@@ -209,7 +218,7 @@ const ENDLESS_LOOK = LEVELS.map(L => [L.theme, L.motif, L.clocks, L.leds]); // e
 /* how a gate is made at gate number n: from the level's class, or the endless ramp */
 function prof(n) {
   const L = G.level;
-  if (!L) { const d = Math.min(1, n / 45); return { d, sp: 0.3 + 0.3 * d, types: Object.keys(UNLOCK), firstAt: UNLOCK, zone: k => k >= 16 && k % 16 < 4, quizEvery: 11, parts: 'RCLU', qlvl: null, answers: null }; }
+  if (!L) { const d = Math.min(1, n / 45); return { d, sp: 0.3 + 0.3 * d, types: Object.keys(UNLOCK), firstAt: UNLOCK, zone: k => k >= 16 && k % 16 < 4, quizEvery: 11, parts: LEVELS[Math.floor(n / 20) % LEVELS.length].parts, qlvl: null, answers: null }; }
   const C = CLASSES[L.cls], p = Math.min(1, n / L.gates), firstAt = {};
   L.types.forEach((t, i) => firstAt[t] = 4 + i * 5);
   return { d: lerp(C.d0, C.d1, p), sp: lerp(C.sp0, C.sp1, p), types: L.types, firstAt, zone: k => L.zones && k >= 8 && (k - 8) % 14 < 3,
@@ -247,7 +256,13 @@ const gateC = (g, t) => g.c + (g.type === 'ac' ? g.amp * Math.sin(g.phase + t * 
 function arcAt(g, t) { const P = g.half * 2, u = ((t + g.phase) % P + P) % P, local = u % g.half; return { up: u < g.half, on: local > 0.14, soon: local > g.half - 0.25 }; }
 
 function makePart(kind) {
-  const r = G.rng, id = kind + (++G.ids[kind]);
+  const r = G.rng;
+  if (LPARTS[kind]) {
+    const [pre, list] = LPARTS[kind], val = list[r() * list.length | 0];
+    G.ids[pre] = (G.ids[pre] || 0) + 1;
+    return { kind, id: pre + G.ids[pre], val: kind === 'A' ? val + ' LED' : val, rgb: kind === 'A' ? LEDRGB[val] : null, fx: 0, ang: r() * 6 };
+  }
+  const id = kind + (G.ids[kind] = (G.ids[kind] || 0) + 1);
   if (kind === 'R') {
     const v = E12[r() * 12 | 0], m = 1 + (r() * 4 | 0);
     return { kind, id, val: fmtOhm(v * 10 ** m), bands: [BAND[v / 10 | 0], BAND[v % 10], BAND[m], '#c9a227'], fx: 0 };
@@ -432,6 +447,13 @@ function passGate(g, wx) {
     p.fx = 1;
     if (p.kind === 'R' && !tight) { addVolts(-0.5); burst(g.x + g.w / 2, py, 8, '#ff8a4a', 70, .7, -60); }
     if (p.kind === 'C') { addVolts(0.8); stream(g.x + g.w / 2, py, wx + 30, G.y, 8, '#9fd3f0'); }
+    if (p.kind === 'B') { addVolts(0.6); stream(g.x + g.w / 2, py, wx + 30, G.y, 8, '#ffd27a'); }
+    if (p.kind === 'F') { addVolts(0.5); stream(g.x + g.w / 2, py, wx + 30, G.y, 6, '#ffe08a'); }
+    if (p.kind === 'A') burst(g.x + g.w / 2, py, 10, `rgb(${p.rgb})`, 90, .5, 0);
+    if (p.kind === 'Z') sfx.tone(2400, 2400, .07, 'square', .025);
+    if (p.kind === 'S') sfx.tone(180, 120, .03, 'square', .05);
+    if (p.kind === 'M') sfx.tone(160, 420, .25, 'sawtooth', .02);
+    if (p.kind === 'G' || p.kind === 'W') burst(g.x + g.w / 2, py, 8, p.kind === 'G' ? '#bfe6ff' : '#ff9a5a', 70, .6, -80);
   }
   const m = multOf(G.volts), pts = m * (tight ? 2 : 1);
   G.score += pts;
@@ -650,6 +672,48 @@ function setLook(idx) {
   if (G.look === idx) return;
   G.bgPrev = G.look === -2 ? null : buildTile(G.look); G.bgFade = G.bgPrev ? 1 : 0; G.look = idx; G.bg = buildTile(idx);
 }
+function font(w, size) { ctx.font = w + ' ' + size + 'px "Chakra Petch", system-ui'; }
+const PROPS = { // big animated set pieces behind the play area, one style per circuit
+  cells(x, y) { ctx.fillStyle = '#16181b'; rr(x - 70, y - 30, 140, 60, 6); ctx.fill(); for (const dy of [-14, 14]) { const g = ctx.createLinearGradient(0, y + dy - 11, 0, y + dy + 11); g.addColorStop(0, '#3a5ba8'); g.addColorStop(1, '#16244a'); ctx.fillStyle = g; rr(x - 60, y + dy - 11, 116, 22, 8); ctx.fill(); ctx.fillStyle = '#c4ced6'; ctx.fillRect(x + 56, y + dy - 5, 6, 10); ctx.fillStyle = '#c9a227'; ctx.fillRect(x - 10, y + dy - 11, 5, 22); } },
+  ledbeam(x, y) { const g = ctx.createLinearGradient(x, y, x + 150, y); g.addColorStop(0, 'rgba(255,245,220,.35)'); g.addColorStop(1, 'rgba(255,245,220,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + 10, y - 8); ctx.lineTo(x + 160, y - 60); ctx.lineTo(x + 160, y + 60); ctx.lineTo(x + 10, y + 8); ctx.fill(); ctx.fillStyle = 'rgba(255,245,220,.8)'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.28); ctx.fill(); ctx.fillStyle = '#8d99a3'; ctx.fillRect(x - 30, y - 6, 18, 3); ctx.fillRect(x - 30, y + 3, 18, 3); },
+  switch(x, y) { ctx.fillStyle = '#1b1d20'; rr(x - 40, y - 18, 80, 36, 4); ctx.fill(); ctx.fillStyle = '#c4ced6'; ctx.fillRect(x - 32, y - 10, 64, 20); ctx.fillStyle = '#16181b'; rr(x + (Math.sin(G.clock) > 0 ? 2 : -30), y - 8, 28, 16, 3); ctx.fill(); },
+  chip555(x, y) { ctx.fillStyle = '#aab4bd'; for (let i = 0; i < 4; i++) { ctx.fillRect(x - 46, y - 36 + i * 22, 10, 8); ctx.fillRect(x + 36, y - 36 + i * 22, 10, 8); } ctx.fillStyle = '#16181b'; rr(x - 36, y - 46, 72, 92, 4); ctx.fill(); ctx.fillStyle = '#0a0b0d'; ctx.beginPath(); ctx.arc(x, y - 46, 8, 0, Math.PI); ctx.fill(); rotText('NE555', x, y, '#6f7a85'); },
+  ledbar(x, y) { const on = Math.floor(G.clock * 6) % 5; for (let i = 0; i < 5; i++) { const xx = x - 60 + i * 30, lit = i === on; if (lit) glow(xx, y, 22, '255,70,60', .6); ctx.fillStyle = lit ? 'rgb(255,90,70)' : 'rgba(255,90,70,.25)'; ctx.beginPath(); ctx.arc(xx, y, 9, 0, 6.28); ctx.fill(); ctx.fillStyle = '#8d99a3'; ctx.fillRect(xx - 4, y + 9, 2, 16); ctx.fillRect(xx + 2, y + 9, 2, 16); } },
+  moon(x, y) { glow(x, y, 70, '230,236,255', .18); ctx.fillStyle = 'rgba(230,236,255,.75)'; ctx.beginPath(); ctx.arc(x, y, 30, 0, 6.28); ctx.fill(); ctx.fillStyle = THEMES.purple.board; ctx.beginPath(); ctx.arc(x + 14, y - 8, 27, 0, 6.28); ctx.fill(); },
+  bell(x, y) { ctx.fillStyle = '#2a2d31'; rr(x - 26, y - 40, 52, 80, 10); ctx.fill(); ctx.fillStyle = '#c4ced6'; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.28); ctx.fill(); ctx.strokeStyle = 'rgba(232,238,244,.5)'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { const q = (G.clock * .8 + i / 3) % 1; ctx.globalAlpha = .5 * (1 - q); ctx.beginPath(); ctx.arc(x, y, 30 + q * 60, -0.7, 0.7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 30 + q * 60, Math.PI - .7, Math.PI + .7); ctx.stroke(); } ctx.globalAlpha = 1; },
+  speaker(x, y) { const k = 1 + Math.max(0, Math.sin(G.clock * 9)) * .06; ctx.fillStyle = '#16181b'; ctx.beginPath(); ctx.arc(x, y, 48, 0, 6.28); ctx.fill(); ctx.fillStyle = '#2a2d31'; ctx.beginPath(); ctx.arc(x, y, 38 * k, 0, 6.28); ctx.fill(); ctx.fillStyle = '#3a3e43'; ctx.beginPath(); ctx.arc(x, y, 14 * k, 0, 6.28); ctx.fill(); },
+  tuner(x, y) { ctx.strokeStyle = '#aab4bd'; ctx.lineWidth = 2; const a = Math.sin(G.clock * .7) * .8; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(x, y + i * 7 - 18, 36, Math.PI + a, 2 * Math.PI + a); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + i * 7 - 14, 36, 0, Math.PI); ctx.stroke(); } ctx.fillStyle = '#c4ced6'; ctx.fillRect(x - 3, y - 50, 6, 100); },
+  waves(x, y) { const g = ctx.createLinearGradient(x - 60, 0, x + 60, 0); g.addColorStop(0, '#2b2f34'); g.addColorStop(1, '#3a3e43'); ctx.fillStyle = g; rr(x - 60, y - 8, 120, 16, 8); ctx.fill(); ctx.strokeStyle = COL.copper; ctx.lineWidth = 2; for (let xx = x - 30; xx < x + 30; xx += 4) { ctx.beginPath(); ctx.moveTo(xx, y - 10); ctx.lineTo(xx + 2, y + 10); ctx.stroke(); } ctx.strokeStyle = 'rgba(160,220,255,.5)'; for (let i = 0; i < 3; i++) { const q = (G.clock * .6 + i / 3) % 1; ctx.globalAlpha = .6 * (1 - q); ctx.beginPath(); ctx.arc(x, y, 20 + q * 90, -2.6, -.54); ctx.stroke(); } ctx.globalAlpha = 1; },
+  usbc(x, y) { ctx.fillStyle = '#c4ced6'; rr(x - 46, y - 16, 92, 32, 16); ctx.fill(); ctx.fillStyle = '#16181b'; rr(x - 38, y - 9, 76, 18, 9); ctx.fill(); ctx.fillStyle = '#d4af37'; for (let i = 0; i < 8; i++) ctx.fillRect(x - 28 + i * 8, y - 3, 4, 6); const on = Math.sin(G.clock * 3) > 0; ctx.fillStyle = on ? 'rgba(140,255,160,.9)' : 'rgba(140,255,160,.3)'; ctx.beginPath(); ctx.moveTo(x + 4, y - 60); ctx.lineTo(x - 12, y - 32); ctx.lineTo(x, y - 32); ctx.lineTo(x - 6, y - 10 - 14); ctx.lineTo(x + 14, y - 44); ctx.lineTo(x + 2, y - 44); ctx.closePath(); ctx.fill(); },
+  toroidbig(x, y) { ctx.fillStyle = '#2b2f34'; ctx.beginPath(); ctx.arc(x, y, 50, 0, 6.28); ctx.fill(); ctx.strokeStyle = COL.copper; ctx.lineWidth = 3; for (let a = 0; a < 6.28; a += .2) { ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 22, y + Math.sin(a) * 22); ctx.lineTo(x + Math.cos(a) * 50, y + Math.sin(a) * 50); ctx.stroke(); } ctx.fillStyle = THEMES.black.board; ctx.beginPath(); ctx.arc(x, y, 20, 0, 6.28); ctx.fill(); },
+  knobs(x, y) { ['GAIN', 'TONE', 'LEVEL'].forEach((t, i) => { const xx = x - 60 + i * 60; ctx.fillStyle = '#16181b'; ctx.beginPath(); ctx.arc(xx, y - 20, 18, 0, 6.28); ctx.fill(); const a = -2.2 + i * 1.4 + Math.sin(G.clock + i) * .3; ctx.strokeStyle = '#ecf0f1'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xx, y - 20); ctx.lineTo(xx + Math.cos(a) * 15, y - 20 + Math.sin(a) * 15); ctx.stroke(); font(700, 9); ctx.fillStyle = 'rgba(232,238,244,.6)'; ctx.textAlign = 'center'; ctx.fillText(t, xx, y + 10); }); ctx.fillStyle = '#c4ced6'; ctx.beginPath(); ctx.arc(x, y + 44, 14, 0, 6.28); ctx.fill(); },
+  scope(x, y) { ctx.fillStyle = '#071a12'; rr(x - 70, y - 44, 140, 88, 6); ctx.fill(); ctx.strokeStyle = 'rgba(120,255,160,.15)'; ctx.lineWidth = 1; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - 70 + i * 35, y - 44); ctx.lineTo(x - 70 + i * 35, y + 44); ctx.stroke(); } ctx.strokeStyle = 'rgba(120,255,160,.85)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 70; i++) { const v = Math.max(-.7, Math.min(.7, Math.sin(i / 6 + G.clock * 5) * 1.6)); i ? ctx.lineTo(x - 70 + i * 2, y - v * 40) : ctx.moveTo(x - 70, y - v * 40); } ctx.stroke(); },
+  header(x, y) { for (const [dy, lab] of [[-30, 'D7 D6 D5 D4 D3 D2 D1 D0'], [30, 'A0 A1 A2 A3 A4 A5']]) { const n = dy < 0 ? 8 : 6; ctx.fillStyle = '#16181b'; ctx.fillRect(x - n * 9, y + dy - 7, n * 18, 14); ctx.fillStyle = '#d4af37'; for (let i = 0; i < n; i++) ctx.fillRect(x - n * 9 + 6 + i * 18, y + dy - 3, 6, 6); font(600, 8); ctx.fillStyle = 'rgba(232,238,244,.55)'; ctx.textAlign = 'center'; ctx.fillText(lab, x, y + dy + (dy < 0 ? -12 : 20)); } },
+  atmega(x, y) { ctx.fillStyle = '#aab4bd'; for (let i = 0; i < 7; i++) { ctx.fillRect(x - 62 + i * 18, y - 30, 8, 8); ctx.fillRect(x - 62 + i * 18, y + 22, 8, 8); } ctx.fillStyle = '#16181b'; rr(x - 68, y - 22, 136, 44, 3); ctx.fill(); font(700, 11); ctx.fillStyle = '#6f7a85'; ctx.textAlign = 'center'; ctx.fillText('ATMEGA328P', x, y + 4); const on = Math.sin(G.clock * 4) > 0; ctx.fillStyle = on ? 'rgb(255,190,60)' : 'rgba(255,190,60,.25)'; ctx.fillRect(x + 80, y - 4, 10, 6); if (on) glow(x + 85, y, 14, '255,190,60', .5); font(700, 8); ctx.fillStyle = 'rgba(232,238,244,.55)'; ctx.fillText('L', x + 85, y + 18); },
+  prop(x, y) { ctx.fillStyle = '#6d777f'; ctx.beginPath(); ctx.arc(x, y, 18, 0, 6.28); ctx.fill(); const a = G.clock * 25; ctx.fillStyle = 'rgba(200,210,220,.18)'; ctx.beginPath(); ctx.arc(x, y, 64, 0, 6.28); ctx.fill(); ctx.fillStyle = 'rgba(220,228,236,.7)'; for (const o of [0, Math.PI]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a + o); rr(4, -5, 60, 10, 5); ctx.fill(); ctx.restore(); } ctx.fillStyle = '#c4ced6'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.28); ctx.fill(); },
+  imu(x, y) { ctx.fillStyle = '#16181b'; rr(x - 22, y - 22, 44, 44, 3); ctx.fill(); ctx.lineWidth = 3; const tilt = Math.sin(G.clock * 1.3) * .25; [['X', '#f08a72', tilt], ['Y', '#77c9a3', tilt - Math.PI / 2], ['Z', '#6dbcd6', tilt + 2.4]].forEach(([t, c, a]) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 60, y + Math.sin(a) * 60); ctx.stroke(); font(700, 11); ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.fillText(t, x + Math.cos(a) * 72, y + Math.sin(a) * 72 + 4); }); },
+  busbar(x, y) { for (const dy of [-26, 0, 26]) { const g = ctx.createLinearGradient(0, y + dy - 8, 0, y + dy + 8); g.addColorStop(0, '#e8a868'); g.addColorStop(1, '#8a5a2e'); ctx.fillStyle = g; rr(x - 80, y + dy - 8, 160, 16, 3); ctx.fill(); for (const xx of [x - 60, x + 60]) { ctx.fillStyle = '#c4ced6'; ctx.beginPath(); ctx.arc(xx, y + dy, 5, 0, 6.28); ctx.fill(); } } },
+  heatsinkbig(x, y) { for (let i = 0; i < 9; i++) { const g = ctx.createLinearGradient(x - 70 + i * 16, 0, x - 60 + i * 16, 0); g.addColorStop(0, '#5d676f'); g.addColorStop(1, '#cfd6dc'); ctx.fillStyle = g; ctx.fillRect(x - 70 + i * 16, y - 50, 8, 90); } ctx.fillStyle = '#8d99a3'; ctx.fillRect(x - 74, y + 40, 148, 10); ctx.strokeStyle = 'rgba(255,150,80,.35)'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let t2 = 0; t2 < 50; t2 += 4) ctx.lineTo(x - 50 + i * 32 + Math.sin(t2 / 6 + G.clock * 4 + i) * 4, y - 56 - t2); ctx.stroke(); } },
+  primary(x, y) { ctx.strokeStyle = COL.copper; ctx.lineWidth = 3; ctx.beginPath(); for (let a = 0; a < 6.28 * 5; a += .15) { const r2 = 8 + a * 2.6; ctx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2 * .45); } ctx.stroke(); },
+  toroidtop(x, y) { ctx.fillStyle = '#9aa3ab'; ctx.beginPath(); ctx.ellipse(x, y, 60, 18, 0, 0, 6.28); ctx.fill(); ctx.fillStyle = '#c4ced6'; ctx.beginPath(); ctx.ellipse(x, y - 4, 56, 12, 0, 0, 6.28); ctx.fill(); if (Math.sin(G.clock * 11) > .2) { ctx.strokeStyle = 'rgba(210,190,255,.85)'; ctx.lineWidth = 2; for (const s2 of [-1, 1]) { ctx.beginPath(); let px = x + s2 * 56, py = y; ctx.moveTo(px, py); for (let i = 0; i < 6; i++) { px += s2 * (10 + Math.random() * 10); py += (Math.random() - .5) * 26; ctx.lineTo(px, py); } ctx.stroke(); } } }
+};
+function drawProps(cam, L) {
+  if (!L || !L.props) return;
+  const par = 0.7, sp = 330, base = cam * par, i0 = Math.floor((base - 200) / sp), i1 = Math.floor((base + W + 200) / sp);
+  ctx.save(); ctx.globalAlpha = 0.42;
+  for (let i = i0; i <= i1; i++) {
+    const kind = L.props[((i % L.props.length) + L.props.length) % L.props.length], h = ((i * 2654435761) >>> 0) / 4294967296;
+    const x = i * sp + 160 - base, y = 130 + h * (GROUND - 300);
+    PROPS[kind](x, y);
+  }
+  ctx.restore();
+}
+function drawAmbient(amb) {
+  if (amb === 'fireflies') { for (let i = 0; i < 14; i++) { const x = (i * 97 + Math.sin(G.clock * .5 + i) * 30 + 400) % W, y = 80 + (i * 53) % (GROUND - 140) + Math.sin(G.clock * .8 + i * 2) * 14, a = .4 + .4 * Math.sin(G.clock * 2 + i); glow(x, y, 9, '255,230,140', a * .6); ctx.fillStyle = `rgba(255,240,170,${a})`; ctx.fillRect(x - 1, y - 1, 2, 2); } }
+  else if (amb === 'bits') { font(600, 9); ctx.textAlign = 'center'; for (let c = 0; c < 9; c++) { const x = 20 + c * 40, off = (G.clock * (30 + c * 7)) % 20; for (let r = 0; r < 30; r++) { const y = r * 20 + off; if (y > GROUND - 10) break; ctx.fillStyle = `rgba(120,230,240,${.05 + ((r * 7 + c * 3 + Math.floor(G.clock * 4)) % 9 === 0 ? .2 : 0)})`; ctx.fillText(((r * 31 + c * 17 + Math.floor(G.clock * 3)) % 3) ? '0' : '1', x, y); } } }
+  else if (amb === 'heat') { ctx.strokeStyle = 'rgba(255,150,80,.07)'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { ctx.beginPath(); const x0 = (i * 53 + G.clock * 10) % W; for (let y = GROUND; y > 40; y -= 8) ctx.lineTo(x0 + Math.sin(y / 20 + G.clock * 3 + i) * 5, y); ctx.stroke(); } }
+  else if (amb === 'lightning') { const k = Math.floor(G.clock * 2.3); if ((k * 7919) % 5 === 0 && (G.clock * 2.3) % 1 < .12) { ctx.fillStyle = 'rgba(200,180,255,.10)'; ctx.fillRect(0, 0, W, GROUND); ctx.strokeStyle = 'rgba(220,200,255,.55)'; ctx.lineWidth = 2; let x = ((k * 131) % (W - 80)) + 40, y = 0; ctx.beginPath(); ctx.moveTo(x, y); while (y < GROUND * .7) { x += ((k * y * 13) % 30) - 15; y += 22; ctx.lineTo(x, y); } ctx.stroke(); } }
+}
 function drawBoardLayer(bg, tx, alpha) {
   ctx.globalAlpha = alpha;
   ctx.drawImage(bg.canvas, tx, 0, W, H); ctx.drawImage(bg.canvas, tx + W, 0, W, H);
@@ -734,6 +798,91 @@ function drawPart(p, cx, by, bl, isTop) {
     ctx.fillStyle = '#d9d4c7'; rr(cx - bw / 2, by, bw, bl, 8); ctx.fill();
     ctx.fillStyle = '#aab4bd'; ctx.fillRect(cx - bw / 2, by, bw, 7); ctx.fillRect(cx - bw / 2, by + bl - 7, bw, 7);
     rotText(p.val, cx + 1, by + bl / 2, '#5b5548');
+  } else drawLevelPart(p, cx, by, bl, isTop, fx, end);
+}
+function legs(cx, y0, y1, offs) { ctx.strokeStyle = COL.lead; ctx.lineWidth = 2; ctx.beginPath(); for (const o of offs) { ctx.moveTo(cx + o, y0); ctx.lineTo(cx + o, y1); } ctx.stroke(); }
+function drawLevelPart(p, cx, by, bl, isTop, fx, end) {
+  const k = p.kind, far = isTop ? by : by + bl; // far: the end away from the gap
+  const seg = (len) => { len = Math.min(bl, len); return isTop ? [by + bl - len, len] : [by, len]; }; // a body sitting at the gap end
+  if (k === 'B') { // a battery cell
+    const bw = 30, g = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+    g.addColorStop(0, '#1d2f5a'); g.addColorStop(.5, '#3a5ba8'); g.addColorStop(1, '#16244a');
+    ctx.fillStyle = g; rr(cx - bw / 2, by, bw, bl, 5); ctx.fill();
+    ctx.fillStyle = '#c4ced6'; ctx.fillRect(cx - bw / 2, by, bw, 5); ctx.fillRect(cx - bw / 2, by + bl - 5, bw, 5);
+    ctx.fillRect(cx - 5, isTop ? by + bl : by - 4, 10, 4); // + nub at the gap
+    ctx.fillStyle = '#c9a227'; ctx.fillRect(cx - bw / 2, by + bl * .42, bw, 4);
+    rotText(p.val, cx + 1, by + bl * .7, '#c8d4ee');
+    if (fx > 0) glow(cx, end, 40, '255,210,120', .5 * fx);
+  } else if (k === 'A') { // an LED: legs, then the epoxy dome at the gap
+    const [y, len] = seg(34); legs(cx, far, isTop ? y : y + len, [-5, 5]);
+    const lit = .35 + .65 * fx; glow(cx, isTop ? y + len - 10 : y + 10, 26 + 40 * fx, p.rgb, .25 + .5 * fx);
+    ctx.fillStyle = `rgba(${p.rgb},${.45 + .4 * lit})`; ctx.beginPath();
+    if (isTop) { ctx.moveTo(cx - 12, y); ctx.lineTo(cx - 12, y + len - 12); ctx.arc(cx, y + len - 12, 12, Math.PI, 0, true); ctx.lineTo(cx + 12, y); }
+    else { ctx.moveTo(cx - 12, y + len); ctx.lineTo(cx - 12, y + 12); ctx.arc(cx, y + 12, 12, Math.PI, 0); ctx.lineTo(cx + 12, y + len); }
+    ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx - 8, isTop ? y + 4 : y + 8, 3, len - 14);
+    ctx.fillStyle = `rgba(${p.rgb},.9)`; ctx.fillRect(cx - 14, isTop ? y : y + len - 3, 28, 3);
+  } else if (k === 'S') { // a tact switch
+    const [y, len] = seg(30); legs(cx, far, isTop ? y : y + len, [-11, 11]);
+    ctx.fillStyle = '#1b1d20'; rr(cx - 16, y, 32, len, 3); ctx.fill(); ctx.strokeStyle = '#aab4bd'; ctx.lineWidth = 1.5; rr(cx - 16, y, 32, len, 3); ctx.stroke();
+    const rad = fx > .5 ? 7 : 9; ctx.fillStyle = fx > .5 ? '#8f2a20' : '#c0392b'; ctx.beginPath(); ctx.arc(cx, y + len / 2, rad, 0, 6.28); ctx.fill();
+  } else if (k === 'Z') { // a buzzer
+    const [y, len] = seg(32); legs(cx, far, isTop ? y : y + len, [-7, 7]);
+    ctx.fillStyle = '#16181b'; rr(cx - 19, y, 38, len, 6); ctx.fill(); ctx.fillStyle = '#2a2d31'; ctx.fillRect(cx - 19, isTop ? y + len - 5 : y, 38, 5);
+    ctx.fillStyle = '#0a0b0d'; ctx.beginPath(); ctx.arc(cx, y + len / 2, 4, 0, 6.28); ctx.fill();
+    if (fx > 0) { ctx.strokeStyle = `rgba(232,238,244,${.5 * fx})`; ctx.lineWidth = 1.5; for (let i = 1; i <= 3; i++) { const q = (G.clock * 3 + i / 3) % 1; ctx.globalAlpha = (1 - q) * fx; ctx.beginPath(); ctx.arc(cx, end, 10 + q * 34, isTop ? 0.3 : Math.PI + .3, isTop ? Math.PI - .3 : 2 * Math.PI - .3); ctx.stroke(); } ctx.globalAlpha = 1; }
+  } else if (k === 'P') { // a light dependent resistor
+    const [y, len] = seg(24); legs(cx, far, isTop ? y : y + len, [-6, 6]);
+    if (fx > 0) glow(cx, y + len / 2, 40, '255,220,150', .45 * fx);
+    ctx.fillStyle = '#b5652e'; ctx.beginPath(); ctx.ellipse(cx, y + len / 2, 16, len / 2, 0, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = '#4a2410'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx - 10, y + len / 2 - 4);
+    for (let i = 0; i < 5; i++) { const xx = cx - 10 + i * 5; ctx.lineTo(xx + 2.5, y + len / 2 + (i % 2 ? -4 : 4)); } ctx.lineTo(cx + 12, y + len / 2); ctx.stroke();
+  } else if (k === 'K') { // a potentiometer knob
+    const [y, len] = seg(40); ctx.fillStyle = '#8d99a3'; ctx.fillRect(cx - 4, far < y ? far : y + len, 8, Math.abs((isTop ? y : y + len) - far));
+    ctx.fillStyle = '#c4ced6'; rr(cx - 9, isTop ? y : y + len - 12, 18, 12, 2); ctx.fill();
+    const ky = isTop ? y + 10 : y; ctx.fillStyle = '#16181b'; rr(cx - 17, ky, 34, len - 10, 6); ctx.fill();
+    ctx.strokeStyle = '#2f3438'; ctx.lineWidth = 1; for (let xx = cx - 14; xx < cx + 15; xx += 4) { ctx.beginPath(); ctx.moveTo(xx, ky + 2); ctx.lineTo(xx, ky + len - 12); ctx.stroke(); }
+    p.ang += fx * .08; const a = p.ang, mx = cx + Math.sin(a) * 12; ctx.strokeStyle = '#ecf0f1'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(mx, ky + 3); ctx.lineTo(mx, ky + len - 13); ctx.stroke();
+  } else if (k === 'J') { // an audio jack
+    const [y, len] = seg(54); legs(cx, far, isTop ? y : y + len, [-9, 0, 9]);
+    ctx.fillStyle = '#1a1c1f'; rr(cx - 16, y, 32, len, 3); ctx.fill();
+    const ny = isTop ? y + len - 10 : y; ctx.fillStyle = '#c4ced6'; ctx.fillRect(cx - 13, ny, 26, 10); ctx.fillStyle = '#0a0b0d'; ctx.beginPath(); ctx.arc(cx, ny + 5, 4, 0, 6.28); ctx.fill();
+    if (fx > 0) glow(cx, end, 30, '200,210,220', .4 * fx);
+  } else if (k === 'X') { // a quartz crystal can
+    const [y, len] = seg(40); legs(cx, far, isTop ? y : y + len, [-6, 6]);
+    const g = ctx.createLinearGradient(cx - 14, 0, cx + 14, 0); g.addColorStop(0, '#7d878f'); g.addColorStop(.5, '#eef2f5'); g.addColorStop(1, '#6d777f');
+    ctx.fillStyle = g; rr(cx - 14, y, 28, len, 8); ctx.fill(); rotText(p.val, cx, y + len / 2, '#2a2f34');
+    if (fx > 0) { ctx.fillStyle = `rgba(255,255,255,${.6 * fx})`; const sy = y + ((G.clock * 120) % len); ctx.fillRect(cx - 13, sy, 26, 2); }
+  } else if (k === 'H') { // a pin header
+    ctx.fillStyle = '#16181b'; ctx.fillRect(cx - 7, by, 14, bl); let i = 0;
+    for (let y = by + 4; y < by + bl - 4; y += 10, i++) { ctx.fillStyle = fx > 0 && (i + Math.floor(G.clock * 12)) % 4 === 0 ? COL.good : '#d4af37'; ctx.fillRect(cx - 15, y, 30, 3); }
+  } else if (k === 'T') { // a toroid inductor
+    const [y, len] = seg(40); legs(cx, far, isTop ? y : y + len, [-10, 10]);
+    const yc = y + len / 2, rad = Math.min(19, len / 2);
+    if (fx > 0) { ctx.strokeStyle = `rgba(221,180,95,${.4 * fx})`; ctx.lineWidth = 1.2; for (let i = 1; i <= 2; i++) { ctx.beginPath(); ctx.arc(cx, yc, rad + 6 + ((G.clock * 30 + i * 12) % 24), 0, 6.28); ctx.stroke(); } }
+    ctx.fillStyle = '#2b2f34'; ctx.beginPath(); ctx.arc(cx, yc, rad, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = COL.copper; ctx.lineWidth = 2.2; for (let a = 0; a < 6.28; a += .35) { ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * rad * .45, yc + Math.sin(a) * rad * .45); ctx.lineTo(cx + Math.cos(a) * rad, yc + Math.sin(a) * rad); ctx.stroke(); }
+    ctx.fillStyle = COL.board; ctx.beginPath(); ctx.arc(cx, yc, rad * .4, 0, 6.28); ctx.fill();
+  } else if (k === 'M') { // a drone motor with its propeller at the gap
+    const [y, len] = seg(34); legs(cx, far, isTop ? y : y + len, [-8, 0, 8]);
+    const g = ctx.createLinearGradient(cx - 17, 0, cx + 17, 0); g.addColorStop(0, '#6d777f'); g.addColorStop(.5, '#dfe5ea'); g.addColorStop(1, '#5d676f');
+    ctx.fillStyle = g; rr(cx - 17, y, 34, len, 4); ctx.fill(); ctx.fillStyle = 'rgba(20,22,26,.6)'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - 15, y + 6 + i * 8, 30, 2);
+    p.ang += 0.25 + fx * .6; const py = isTop ? y + len + 2 : y - 2, sw = Math.abs(Math.cos(p.ang)) * 23 + 3;
+    ctx.fillStyle = 'rgba(200,210,220,.85)'; rr(cx - sw, py - 2, sw * 2, 4, 2); ctx.fill(); ctx.fillStyle = '#c4ced6'; ctx.beginPath(); ctx.arc(cx, py, 3.5, 0, 6.28); ctx.fill();
+  } else if (k === 'F') { // a film capacitor box
+    const [y, len] = seg(46); legs(cx, far, isTop ? y : y + len, [-10, 10]);
+    const g = ctx.createLinearGradient(cx - 17, 0, cx + 17, 0); g.addColorStop(0, '#b8902a'); g.addColorStop(.5, '#f0c94e'); g.addColorStop(1, '#a8801e');
+    ctx.fillStyle = g; rr(cx - 17, y, 34, len, 4); ctx.fill(); rotText(p.val, cx + 1, y + len / 2, '#5a4410');
+    if (fx > 0) glow(cx, end, 36, '255,224,138', .45 * fx);
+  } else if (k === 'W') { // a heatsink
+    ctx.fillStyle = '#6d777f'; ctx.fillRect(cx - 3, by, 6, bl);
+    for (let y = by + 2; y < by + bl - 2; y += 6) { const g = ctx.createLinearGradient(cx - 20, 0, cx + 20, 0); g.addColorStop(0, '#5d676f'); g.addColorStop(.5, '#cfd6dc'); g.addColorStop(1, '#5d676f'); ctx.fillStyle = g; ctx.fillRect(cx - 20, y, 40, 3); }
+    if (fx > 0) { ctx.strokeStyle = `rgba(255,150,80,${.45 * fx})`; ctx.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { ctx.beginPath(); for (let t2 = 0; t2 < 30; t2 += 3) ctx.lineTo(cx + i * 10 + Math.sin(t2 / 4 + G.clock * 8) * 3, (isTop ? end + 4 : end - 4) + (isTop ? t2 : -t2)); ctx.stroke(); } }
+  } else if (k === 'G') { // an IGBT power module
+    const [y, len] = seg(72); legs(cx, far, isTop ? y : y + len, [-12, 12]);
+    ctx.fillStyle = '#15171a'; rr(cx - 20, y, 40, len, 4); ctx.fill(); ctx.fillStyle = '#2a2e33'; ctx.fillRect(cx - 17, y + 4, 34, len - 8);
+    for (const yy of [y + 9, y + len - 9]) { ctx.fillStyle = '#aab4bd'; ctx.beginPath(); ctx.arc(cx, yy, 4.5, 0, 6.28); ctx.fill(); ctx.strokeStyle = '#4a5056'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 3, yy); ctx.lineTo(cx + 3, yy); ctx.stroke(); }
+    rotText(p.val, cx + 1, y + len / 2, fx > 0 ? '#bfe6ff' : '#8a96a1');
+    if (fx > 0) glow(cx, end, 40, '190,230,255', .5 * fx);
   }
 }
 
@@ -915,6 +1064,7 @@ function render(a) {
   ctx.translate(sx, sy);
   drawBoardLayer(G.bg, tx, 1);
   if (G.bgPrev && G.bgFade > 0) drawBoardLayer(G.bgPrev, tx, G.bgFade);
+  { const LL = G.look >= 0 ? LEVELS[G.look] : null; drawAmbient(LL && LL.amb); drawProps(cam, LL); }
   // inductor zones
   for (const z of G.zones) {
     const x0 = z.x0 - cam, x1 = z.x1 - cam; if (x1 < 0 || x0 > W) continue;
