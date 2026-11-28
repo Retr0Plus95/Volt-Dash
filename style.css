@@ -1,0 +1,44 @@
+/* VOICE: arcade, quick, a little cheeky; few words, big numbers.
+   IDEA: a live circuit board: you are the current, the parts are the walls and they react to you.
+   PICTURE: the game itself, full screen, on a glowing PCB.
+   COLOUR and TYPE: solder-mask night #0d171d, copper #c98a4a, signal cyan #6dbcd6, fault red #f08a72; Chakra Petch.
+   LAYOUT: one fixed 9:16 board for everyone (fair scores), the board carries on dimmed around it; panels float centred. */
+:root{color-scheme:dark;--bg:#05090c;--ink:#e8eef4;--muted:#93a2b1;--line:#2a4b57;--panel:rgba(13,23,29,.94);--cyan:#6dbcd6;--copper:#c98a4a;--warn:#ddb45f;--danger:#f08a72;--good:#77c9a3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 "Chakra Petch",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none;display:grid;place-items:center;padding:16px}
+.panel{pointer-events:auto;width:min(340px,100%);max-height:calc(100% - 8px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.55);text-align:center}
+.panel[hidden]{display:none}
+h1{font-size:42px;line-height:1.05;margin:0 0 6px;font-weight:700}
+h1 b{color:var(--cyan);font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 4px;color:var(--danger)}
+p{margin:0 0 12px;color:var(--muted);font-size:15px}
+.big{font-size:64px;font-weight:700;line-height:1;margin:8px 0 2px;color:var(--ink)}
+.rank{color:var(--cyan);font-weight:600;font-size:18px;margin-bottom:4px}
+.best{font-size:15px;color:var(--muted);margin-bottom:6px}
+.best.new{color:var(--warn);font-weight:600}
+.stats{font-size:13px;color:var(--muted);margin-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.row.one{grid-template-columns:1fr}
+button{font:600 17px "Chakra Petch",system-ui,sans-serif;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#132830;color:var(--ink);cursor:pointer;padding:6px 12px;width:100%}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button.go{background:var(--cyan);color:#071015;border-color:var(--cyan)}
+button small{display:block;font-weight:500;font-size:13px;opacity:.75}
+.how{list-style:none;padding:0;margin:14px 0 2px;text-align:left;font-size:14px;color:var(--muted)}
+.how li{padding:4px 0 4px 22px;position:relative}
+.how li::before{content:"";position:absolute;left:4px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--cyan)}
+.how li.v::before{background:var(--warn)}.how li.r::before{background:var(--danger)}.how li.g::before{background:var(--good)}.how li.c::before{background:#5b8fb0}
+.levels{display:grid;gap:8px;text-align:left;margin:4px 0}
+.lvl{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:8px 12px;min-height:56px}
+.lvl .no{font-size:20px;font-weight:700;color:var(--muted);text-align:center}
+.lvl .nm{display:block;font-size:16px;line-height:1.2}.lvl .ci{display:block;font-size:12px;font-weight:500;color:var(--muted);line-height:1.3}
+.lvl .cl{font-size:12px;font-weight:700;text-align:right;line-height:1.35}.lvl .cl span{display:block;color:var(--muted);font-weight:500}
+.lvl:disabled{opacity:.45;cursor:default}.lvl.done .no{color:var(--good)}
+.cls{font-size:12px;font-weight:700;letter-spacing:.04em;margin:8px 0 0;color:var(--muted)}
+.share{font-size:13px;color:var(--muted);margin-top:10px;min-height:1.2em;white-space:pre-line;-webkit-user-select:text;user-select:text}
+#tools{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:8px;pointer-events:auto}
+#tools button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(13,23,29,.8)}
+#tools button[hidden]{display:none}
+#tools svg{width:20px;height:20px;display:block;margin:auto;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
