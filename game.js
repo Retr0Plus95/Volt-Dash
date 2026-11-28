@@ -1713,7 +1713,7 @@ $('runLevelsBack').onclick = showRunMenu; $('seedBack').onclick = showRunMenu; $
 const playSeed = () => { const n = parseSeed($('seedInput').value); if (n === null) { $('seedInput').focus(); return; } startRun('seed', n); };
 $('seedPlay').onclick = playSeed; $('seedInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); playSeed(); } });
 $('seedRandom').onclick = () => { $('seedInput').value = seedCode((Math.random() * 4294967296) >>> 0); };
-$('seedCopy').onclick = () => { const n = parseSeed($('seedInput').value); if (n === null) return; const code = seedCode(n); $('seedInput').value = code; try { navigator.clipboard.writeText(code).then(() => { $('seedCopy').textContent = 'Copied'; setTimeout(() => $('seedCopy').textContent = 'Copy', 1200); }, () => {}); } catch (e) {} };
+$('seedCopy').onclick = () => { const n = parseSeed($('seedInput').value); if (n === null) return; const code = seedCode(n); $('seedInput').value = code; const link = location.protocol === 'https:' ? location.origin + location.pathname + '?seed=' + code : code; try { navigator.clipboard.writeText(link).then(() => { $('seedCopy').textContent = 'Copied'; setTimeout(() => $('seedCopy').textContent = 'Copy', 1200); }, () => {}); } catch (e) {} };
 const roReady = () => performance.now() - (RS.overAt || 0) > 300;
 $('roRetry').onclick = () => { if (!roReady()) return; if (RS.kind === 'level') { if (RS.won) { RS.arg < LEVELS.length - 1 ? startRun('level', RS.arg + 1) : (leaveRun(), showSeedPanel()); } else startRun('level', RS.arg); } else startRun('seed', RS.arg); };
 $('roNew').onclick = () => { if (!roReady()) return; if (RS.kind === 'level') startRun('level', RS.arg); else { leaveRun(); showSeedPanel(seedCode((Math.random() * 4294967296) >>> 0)); } };
@@ -1760,5 +1760,6 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 window.VD = { G, RS, start, pulse, showMenu, showLevels, LEVELS, startRun, makeCourse, runSolve, courseFor, parseSeed, seedCode, RCLS, RUNBPM, SEED_CLASSES, hash, showRunMenu, showSeedPanel, showCatalogue, showRunLevels, setHeld: v => { held = v; } };
 }

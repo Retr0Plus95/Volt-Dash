@@ -1,13 +1,36 @@
 # Volt Dash
 
-A one-tap arcade game on a live circuit board. You are the current: pulse through the gaps between real-looking
-components without shorting the board. Plays in any browser on phones and computers; one self-contained `index.html`.
+An arcade game on a live circuit board. You are the current. Two modes:
+
+- **Run** (landscape): ride the board to the beat. Hold or tap to jump over IC pins, onto chips and resistors, launch
+  off transistors, flip polarity onto the VCC rail, fly through capacitor sections. 11 circuits with fixed courses,
+  and **seeded runs**: five sections that get harder, a parts drawer after each (12 parts, 2 sets, one cursed part),
+  a parts catalogue, seed codes to share and a daily seed.
+- **Trace** (portrait): pulse through the gaps between the parts. 11 levels, Endless and a Daily board.
+
+Plays in any browser on phones and computers, offline once loaded. No server, no tracking, no third-party requests.
 
 ## Play
 
-Open `index.html` in a browser. Tap, click or press **Space** to pulse up. **P** pauses, **M** mutes.
+Open `index.html` in a browser. **Run**: hold or tap (or **Space**) to jump. **Trace**: tap, click or press
+**Space** to pulse up. **P** pauses, **M** mutes.
 
-## Modes
+## Files
+
+`index.html`, `style.css`, `game.js` (the game), `sw.js` (offline), `manifest.webmanifest` and `icons/` (install to
+home screen), `fonts/` (Chakra Petch, SIL Open Font License), `.htaccess` (security headers). Putting it on a
+subdomain, and the security review: **[DEPLOY.md](DEPLOY.md)**.
+
+## Run mode
+
+Courses are strung together from patterns by a seed, so the same seed is always the same board. Each circuit's class
+picks the patterns, speed and spacing; each circuit has its own beat. Parts from the drawer stack: double jump,
+slower falls, higher jumps, a shield per section, hover, slow time near pins, a magnet for batteries, a fuse, more
+points; sets (three diodes: Bridge rectifier; magnet and capacitor: LC tank) add bonuses.
+
+## Trace mode
+
+## Trace levels
 
 - **Levels**: 11 real circuits in four classes. Reach each level's points to unlock the next.
 
@@ -46,6 +69,11 @@ Open `index.html` in a browser. Tap, click or press **Space** to pulse up. **P**
 - **Daily circuit**: the same board for everyone each day, with a Copy score button.
 
 ## Tests
+
+`node tools/run-check.js [seeds]` proves every Run circuit and a set of random seeds can be finished (a solver
+plays them without any parts) and that seed codes read back; screenshots in `shots/run/`.
+`node tools/fuzz.js [seconds]` clicks, taps, holds, types hostile seeds and plants hostile saves for a while on three
+screen sizes and fails on any error. `node tools/build-site.js && node tools/site-check.js` builds and checks the site.
 
 `node tools/levels-check.js [tries]` has the bot play every level and checks each can be finished (the Tesla coil
 is meant to be beyond the bot most of the time); screenshots in `shots/levels/`.
