@@ -16,9 +16,63 @@
   <button id="pauseBtn" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
   <button id="muteBtn" aria-label="Sound on"><svg viewBox="0 0 24 24"><path id="muteIcon" d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg></button>
 </div>
+<div id="rotate" hidden><p>Run plays sideways. Turn your phone for the best view.</p><button id="rotateOk">Play anyway</button></div>
 <div id="ui">
-  <section class="panel" id="menu">
+  <section class="panel wide" id="menu">
     <h1>Volt <b>Dash</b></h1>
+    <p>You are the current. Pick how you want to ride the board.</p>
+    <div class="modes">
+      <button class="mode go" id="pickRun"><span class="mt">Run <span class="tag">NEW</span></span><span class="md">Ride the board to the beat. Jump the pins, flip polarity, collect parts.</span><span class="mc">Plays sideways</span></button>
+      <button class="mode" id="pickTrace"><span class="mt">Trace</span><span class="md">Pulse through the gaps between the parts. Volts, quizzes, daily board.</span><span class="mc">11 levels · Endless · Daily</span></button>
+    </div>
+  </section>
+  <section class="panel" id="runmenu" hidden>
+    <h2 class="plain">Run</h2>
+    <p>Hold or tap to jump. The same seed is always the same board.</p>
+    <button class="go" id="runCircuits">Circuits<small id="runNext">11 courses, from flashlight to Tesla coil</small></button>
+    <div class="row"><button id="runSeeded">Seeded run<small>Collect parts as you go</small></button>
+    <button id="runCatalogue">Parts catalogue<small id="catCount">0 of 12 found</small></button></div>
+    <div class="row one"><button id="runBack">Back</button></div>
+  </section>
+  <section class="panel" id="runlevels" hidden>
+    <h2 class="plain">Circuits</h2>
+    <p>Reach the output connector to power the next circuit.</p>
+    <div id="runLevelList" class="levels"></div>
+    <div class="row one"><button id="runLevelsBack">Back</button></div>
+  </section>
+  <section class="panel" id="seedpanel" hidden>
+    <h2 class="plain">Seeded run</h2>
+    <p>Five sections that get harder. A parts drawer opens after each one. Share a seed and race the same board.</p>
+    <label class="sr" for="seedInput">Seed</label>
+    <input id="seedInput" class="seed" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="row three"><button class="go" id="seedPlay">Play</button><button id="seedRandom">Random</button><button id="seedCopy">Copy</button></div>
+    <p class="note" id="seedDaily"></p>
+    <div class="row one"><button id="seedBack">Back</button></div>
+  </section>
+  <section class="panel wide" id="drawer" hidden>
+    <p class="kicker" id="drawerTitle">Section 1 of 5 cleared</p>
+    <h2 class="plain">Parts drawer: take one</h2>
+    <div class="cards" id="drawerCards"></div>
+    <p class="note" id="drawerSeed"></p>
+  </section>
+  <section class="panel" id="runover" hidden>
+    <h2 id="roTitle">Short circuit</h2>
+    <p id="roCause"></p>
+    <div class="big" id="roScore">0</div>
+    <div class="best" id="roBest"></div>
+    <div class="stats" id="roStats"></div>
+    <div class="belt" id="roParts"></div>
+    <button class="go" id="roRetry">Retry this seed</button>
+    <div class="row"><button id="roNew">New seed</button><button id="roMenu">Menu</button></div>
+  </section>
+  <section class="panel wide" id="catalogue" hidden>
+    <h2 class="plain">Parts catalogue</h2>
+    <p>Every part you have found in a seeded run, with its datasheet.</p>
+    <div class="catgrid" id="catGrid"></div>
+    <div class="row one"><button id="catBack">Back</button></div>
+  </section>
+  <section class="panel" id="trace" hidden>
+    <h2 class="plain">Trace</h2>
     <p>You are the current. Pulse through the gaps between the parts and don't short the board.</p>
     <button class="go" id="playLevels">Levels<small id="nextLevel">Start with the flashlight</small></button>
     <div class="row"><button id="playEndless">Endless<small id="bestEndless">Best 0</small></button>
@@ -30,15 +84,16 @@
       <li class="g">Diodes: cross going up. Spark gaps: fly the quiet half. Transistors: touch B.</li>
       <li class="c">5 capacitors absorb one short.</li>
     </ul>
+    <div class="row one"><button id="traceBack">Back</button></div>
   </section>
   <section class="panel" id="levels" hidden>
-    <h2 style="color:var(--ink)">Levels</h2>
+    <h2 class="plain">Levels</h2>
     <p>Every level is a real circuit. Reach its points to power the next one.</p>
     <div id="levelList" class="levels"></div>
     <div class="row one"><button id="levelsBack">Back</button></div>
   </section>
   <section class="panel" id="win" hidden>
-    <h2 style="color:var(--good)">Circuit complete!</h2>
+    <h2 class="ok">Circuit complete!</h2>
     <p id="winName">Flashlight</p>
     <div class="big" id="winScore">0</div>
     <div class="best" id="winBest"></div>
@@ -61,7 +116,7 @@
     <div class="share" id="shareOut" aria-live="polite"></div>
   </section>
   <section class="panel" id="pause" hidden>
-    <h2 style="color:var(--ink)">Paused</h2>
+    <h2 class="plain">Paused</h2>
     <p>The current is holding its breath.</p>
     <button class="go" id="resume">Continue</button>
     <div class="row one"><button id="quit">Menu</button></div>
